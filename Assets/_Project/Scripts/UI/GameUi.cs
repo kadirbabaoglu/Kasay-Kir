@@ -18,7 +18,7 @@ namespace KasayiKir
     // kazanma, kaybetme ve ayarlar. Kodla kurulur (uGUI); dil değişince baştan kurulur.
     public sealed partial class GameUi
     {
-        enum Modal { None, PreLevel, Pause, Win, Lose, Settings, Shop, Tasks, Achievements, Daily }
+        enum Modal { None, PreLevel, Pause, Win, Lose, Settings, Shop, Tasks, Achievements, Daily, Consent, Privacy }
         enum View { Menu, Map, Hud }
 
         readonly GameController gc;
@@ -369,6 +369,7 @@ namespace KasayiKir
             screen = View.Menu;
             RefreshCoins();
             gc.OnScreenChanged(false);
+            if (!SaveSystem.Data.consentAsked) { OpenConsent(); return; }
             if (!dailyShownThisRun && Progress.DailyAvailable(out _))
             {
                 dailyShownThisRun = true;
@@ -544,7 +545,9 @@ namespace KasayiKir
         public void ShowWin(WinInfo w)
         {
             lastWin = w;
-            var p = OpenModal(Modal.Win, 960, 1440);
+            var ads = AdService.I;
+            bool adOffer = ads != null && ads.Started && gc.CanDoubleWin;
+            var p = OpenModal(Modal.Win, 960, adOffer ? 1560 : 1440);
             var t = Txt(p, "Baslik", Loc.T("vaultOpen"), 96, Gold);
             Top(t.rectTransform, 0, 60, 900, 130);
             Shadow(t, new Color32(165, 106, 0, 255), new Vector2(0, -8));
@@ -564,10 +567,27 @@ namespace KasayiKir
                         (w.daily ? "\n<size=32><color=#4CC3FF>" + Loc.F("vaultSub", Economy.DailyVaultMultiplier) + "</color></size>" : "");
             var d = Txt(p, "Detay", lines, 38, Muted);
             Top(d.rectTransform, 0, 610, 900, 330);
-            var next = Btn(p, "Sonraki", Loc.T("nextLevel"), 64, Gold, Ink, () => { CloseModal(); gc.NextLevel(); }, 0.6f);
-            Top((RectTransform)next.transform, 0, 1010, 780, 180);
-            var map = Btn(p, "Harita", Loc.T("map"), 48, Card, White, () => { gc.QuitLevel(); ShowMap(gc.WorldNumber); }, 0.5f);
-            Top((RectTransform)map.transform, 0, 1220, 780, 130);
+            float y = 1010;
+            if (adOffer)
+            {
+                var ad = Btn(p, "Reklam", Loc.T("adDouble"), 46, Cyan, Ink, () =>
+                {
+                    if (!ads.ShowRewarded(() =>
+                    {
+                        int add = gc.DoubleWinGold();
+                        if (add <= 0) return;
+                        lastWin.gold += add;
+                        if (modal == Modal.Win) ShowWin(lastWin);
+                        Toast(Loc.F("goldPlus", Num(add)));
+                    })) Toast(Loc.T("adNotReady"));
+                }, 0.6f);
+                Top((RectTransform)ad.transform, 0, 990, 780, 150);
+                y = 1170;
+            }
+            var next = Btn(p, "Sonraki", Loc.T("nextLevel"), 64, Gold, Ink, () => LeaveResult(() => { CloseModal(); gc.NextLevel(); }), 0.6f);
+            Top((RectTransform)next.transform, 0, y, 780, 180);
+            var map = Btn(p, "Harita", Loc.T("map"), 48, Card, White, () => LeaveResult(() => { gc.QuitLevel(); ShowMap(gc.WorldNumber); }), 0.5f);
+            Top((RectTransform)map.transform, 0, y + 210, 780, 130);
             RefreshCoins();
         }
 
@@ -585,16 +605,33 @@ namespace KasayiKir
                 var g = Txt(p, "Hediye", Loc.T("giftNext"), 34, GoldText);
                 Top(g.rectTransform, 0, 370, 880, 60);
             }
-            var again = Btn(p, "Tekrar", Loc.T("tryAgain"), 64, Gold, Ink, () => { CloseModal(); gc.Restart(); }, 0.6f);
-            Top((RectTransform)again.transform, 0, 560, 780, 180);
-            var menu = Btn(p, "Harita", Loc.T("map"), 48, Card, White, () => { gc.QuitLevel(); ShowMap(gc.WorldNumber); }, 0.5f);
-            Top((RectTransform)menu.transform, 0, 780, 780, 130);
+            float y = 560;
+            var ads = AdService.I;
+            if (ads != null && ads.Started && gc.CanContinue)
+            {
+                // Tasarım: en üstte ve en büyük düğme reklamla devam.
+                var ad = Btn(p, "Reklam", Loc.F("adContinue", Economy.ContinueBalls), 46, Cyan, Ink, () =>
+                {
+                    if (!ads.ShowRewarded(() =>
+                    {
+                        if (!gc.CanContinue) return;
+                        CloseModal();
+                        gc.ContinueWithBalls(Economy.ContinueBalls);
+                    })) Toast(Loc.T("adNotReady"));
+                }, 0.6f);
+                Top((RectTransform)ad.transform, 0, 460, 820, 180);
+                y = 680;
+            }
+            var again = Btn(p, "Tekrar", Loc.T("tryAgain"), y > 560 ? 56 : 64, Gold, Ink, () => LeaveResult(() => { CloseModal(); gc.Restart(); }), 0.6f);
+            Top((RectTransform)again.transform, 0, y, 780, y > 560 ? 160 : 180);
+            var menu = Btn(p, "Harita", Loc.T("map"), 48, Card, White, () => LeaveResult(() => { gc.QuitLevel(); ShowMap(gc.WorldNumber); }), 0.5f);
+            Top((RectTransform)menu.transform, 0, y + (y > 560 ? 200 : 220), 780, 130);
         }
 
         public void OpenSettings()
         {
-            float extra = GameController.DevBuild ? 140f : 0f;
-            var p = OpenModal(Modal.Settings, 960, 1640 + extra);
+            float extra = GameController.DevBuild ? 280f : 0f;
+            var p = OpenModal(Modal.Settings, 960, 1780 + extra);
             var t = Txt(p, "Baslik", Loc.T("settings"), 80, White);
             Top(t.rectTransform, 0, 50, 800, 110);
             var d = SaveSystem.Data;
@@ -602,30 +639,35 @@ namespace KasayiKir
             ToggleRow(p, Loc.T("sfx"), 340, () => d.sfx, v => { d.sfx = v; gc.ApplySettings(); });
             ToggleRow(p, Loc.T("haptics"), 480, () => d.haptics, v => d.haptics = v);
             ToggleRow(p, Loc.T("devStats"), 620, () => d.devStats, v => { d.devStats = v; devGroup.SetActive(v); });
+            ToggleRow(p, Loc.T("personalAds"), 760, () => d.adConsent, v => AdService.I?.SetConsent(v));
 
             var lt = Txt(p, "Dil", Loc.T("language"), 46, White, TextAnchor.MiddleLeft);
-            Place(lt.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60, -760), new Vector2(300, 120));
+            Place(lt.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60, -900), new Vector2(300, 120));
             LangButton(p, "Türkçe", Loc.Lang.Tr, 360);
             LangButton(p, "English", Loc.Lang.En, 640);
             if (GameController.DevBuild)
-                ToggleRow(p, Loc.T("testUnlock"), 900, () => d.testUnlockAll, v => d.testUnlockAll = v);
+            {
+                ToggleRow(p, Loc.T("testUnlock"), 1040, () => d.testUnlockAll, v => d.testUnlockAll = v);
+                var ts = Btn(p, "ReklamTesti", Loc.T("adTest"), 36, Card, White, () => AdService.I?.LaunchTestSuite(), 0.5f);
+                Top((RectTransform)ts.transform, 0, 1180, 840, 110);
+            }
 
-            var pr = Btn(p, "Gizlilik", Loc.T("privacy"), 42, Card, White, () => Toast(Loc.T("soon")), 0.5f);
-            Top((RectTransform)pr.transform, 0, 930 + extra, 840, 120);
+            var pr = Btn(p, "Gizlilik", Loc.T("privacy"), 42, Card, White, OpenPrivacy, 0.5f);
+            Top((RectTransform)pr.transform, 0, 1070 + extra, 840, 120);
             UnityEngine.UI.Text creditsT = null;
             var cr = Btn(p, "Emek", Loc.T("credits"), 42, Card, White, () => creditsT.gameObject.SetActive(!creditsT.gameObject.activeSelf), 0.5f);
-            Top((RectTransform)cr.transform, 0, 1070 + extra, 840, 120);
+            Top((RectTransform)cr.transform, 0, 1210 + extra, 840, 120);
             creditsT = Txt(p, "EmekYazi", Loc.T("creditsText"), 30, Muted);
-            Top(creditsT.rectTransform, 0, 1200 + extra, 880, 150);
+            Top(creditsT.rectTransform, 0, 1340 + extra, 880, 150);
             creditsT.gameObject.SetActive(false);
             var ver = Txt(p, "Surum", Loc.F("version", Application.version), 30, Muted);
-            Top(ver.rectTransform, 0, 1360 + extra, 800, 50);
+            Top(ver.rectTransform, 0, 1500 + extra, 800, 50);
             var close = Btn(p, "Kapat", Loc.T("close"), 54, Gold, Ink, () =>
             {
                 SaveSystem.Save();
                 if (screen == View.Hud && gc.IsPaused) OpenPause(); else CloseModal();
             }, 0.6f);
-            Top((RectTransform)close.transform, 0, 1440 + extra, 700, 150);
+            Top((RectTransform)close.transform, 0, 1580 + extra, 700, 150);
         }
 
         void ToggleRow(RectTransform p, string label, float y, System.Func<bool> get, System.Action<bool> set)
@@ -656,7 +698,7 @@ namespace KasayiKir
                 SaveSystem.Save();
                 Rebuild();
             }, 0.5f);
-            Place((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, -760), new Vector2(260, 110));
+            Place((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, -900), new Vector2(260, 110));
         }
 
         // ---------- oyun içi ----------
@@ -697,6 +739,9 @@ namespace KasayiKir
             var win = Btn(devGroup.transform, "Kazan", Loc.T("devWin"), 24, Green, Ink, gc.DebugWin, 0.5f);
             Place((RectTransform)win.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24, -375), new Vector2(210, 90));
             hudButtons.Add((RectTransform)win.transform);
+            var lose = Btn(devGroup.transform, "Kaybet", Loc.T("devLose"), 24, Coral, Ink, gc.DebugLose, 0.5f);
+            Place((RectTransform)lose.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24, -475), new Vector2(210, 90));
+            hudButtons.Add((RectTransform)lose.transform);
 
             powersT = Txt(h, "Gucler", powersText, 34, GoldText);
             Place(powersT.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 30), new Vector2(1000, 56));
@@ -806,7 +851,9 @@ namespace KasayiKir
                 case Modal.Tasks:
                 case Modal.Daily: CloseModal(); if (screen == View.Menu) ShowMenu(); return;
                 case Modal.Win:
-                case Modal.Lose: gc.QuitLevel(); ShowMap(gc.WorldNumber); return;
+                case Modal.Lose: LeaveResult(() => { gc.QuitLevel(); ShowMap(gc.WorldNumber); }); return;
+                case Modal.Consent: return;   // seçim yapılmadan kapanmaz
+                case Modal.Privacy: if (!SaveSystem.Data.consentAsked) OpenConsent(); else OpenSettings(); return;
             }
             if (screen == View.Hud) { gc.Pause(); OpenPause(); }
             else if (screen == View.Map) ShowMenu();

@@ -246,6 +246,17 @@ namespace KasayiKir
         }
         public static bool VaultDoneToday => D.vaultDay == Today && D.vaultDone;
 
+        // Mağazadaki "reklam izle: altın" hakkı (günde Economy.ShopAdPerDay kez)
+        public static int ShopAdsLeft => D.shopAdDay == Today ? Mathf.Max(0, Economy.ShopAdPerDay - D.shopAdCount) : Economy.ShopAdPerDay;
+
+        public static void UseShopAd()
+        {
+            if (D.shopAdDay != Today) { D.shopAdDay = Today; D.shopAdCount = 0; }
+            D.shopAdCount++;
+            D.gold += Economy.ShopAdGold;
+            SaveSystem.Save();
+        }
+
         public static void MarkVaultDone()
         {
             D.vaultDay = Today;

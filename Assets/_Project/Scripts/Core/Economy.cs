@@ -53,6 +53,12 @@ namespace KasayiKir
         // 7 günlük seri (7. gün ayrıca 1 hazırlık gücü)
         public static readonly int[] DailyReward = { 100, 150, 200, 250, 300, 400, 800 };   // haftada 2.200 ≈ 3,9 bölüm geliri
 
+        // Ödüllü reklamlar. Değerler: devam = bir hazırlık gücünden güçlü kurtarma (Δp ≈ +0,3);
+        // mağaza = bölüm gelirinin ~%27'si, günde 3 kez (günde ≈450, haftalık günlük ödülün ≈1,4 katı).
+        public const int ContinueBalls = 10;
+        public const int ShopAdGold = 150;
+        public const int ShopAdPerDay = 3;
+
         // Günlük görev tamamlanınca; üçü bitince ayrıca 1 hazırlık gücü
         public const int AllTasksBoosters = 1;
 

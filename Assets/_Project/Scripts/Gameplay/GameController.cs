@@ -80,6 +80,8 @@ namespace KasayiKir
         // Bölüm istatistikleri (görevler ve başarımlar için, bölüm bitince Progress'e aktarılır)
         int explosivesBroken, hardBroken, capsCaught, splitCount, peakBalls;
         bool statsFlushed = true, dailyVault;
+        int lastWinGold;
+        bool winDoubled, continued;
         static readonly Color32 BallFire = new Color32(255, 150, 70, 255);
         static readonly Color32[] WorldBg =
         {
@@ -115,6 +117,7 @@ namespace KasayiKir
             QualitySettings.vSyncCount = 0;
             SaveSystem.Load();
             Loc.Init(SaveSystem.Data.language);
+            AdService.Create(transform);
             PrepareWorlds();
             if (unlitMaterial == null)
                 unlitMaterial = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default"));
@@ -161,6 +164,7 @@ namespace KasayiKir
             BuildFrame();
             BuildShield();
             ui = new GameUi(this);
+            AdService.I.StartIfConsentKnown();
         }
 
         void OnDestroy()
@@ -197,6 +201,7 @@ namespace KasayiKir
         void StartLevel(int index, bool resetStreak, bool plus5 = false, bool shield = false, bool wide = false)
         {
             if (!statsFlushed && brokenCount > 0) FlushStats(false, 0, 0);
+            continued = false;
             int n = LevelCount;
             bool gift = false;
             float paddlePct = world != null ? world.paddleWidthPercent : 30f;
@@ -496,6 +501,9 @@ namespace KasayiKir
             int g = GlobalIndex(levelIndex);
             bool worldDone = levelIndex == LevelCount - 1 && d.stars[g] == 0;
             d.gold += gold;
+            lastWinGold = gold;
+            winDoubled = false;
+            AdService.OnLevelEnd();
             d.stars[g] = Mathf.Max(d.stars[g], openStars);
             d.unlockedLevel = Mathf.Max(d.unlockedLevel, g + 1);
             SaveSystem.Save();
@@ -857,6 +865,14 @@ namespace KasayiKir
             }
         }
 
+        // Geliştirici düğmesi: bütün toplar düşmüş sayılır; kaybetme penceresini ve reklamla devamı denemek için.
+        public void DebugLose()
+        {
+            if (!DevBuild || (state != State.Aim && state != State.Play)) return;
+            ballCount = 0;
+            EndGame(false);
+        }
+
         void Launch(float2 dir)
         {
             // Birden çok başlangıç topu küçük bir yelpaze halinde çıkar.
@@ -889,8 +905,40 @@ namespace KasayiKir
             sfx.Lose();
             Haptics.Medium();
             int pct = grid.GoldTotal == 0 ? 0 : Mathf.RoundToInt(100f * (grid.GoldTotal - grid.GoldLeft) / grid.GoldTotal);
+            AdService.OnLevelEnd();
             ui.ShowLose(pct, lossStreak >= GiftAfterLosses);
-            FlushStats(false, 0, 0);
+            // İstatistik burada değil, oyuncu sonuç penceresinden çıkınca yazılır (reklamla devam edebilir).
+        }
+
+        // Kaybedince ödüllü reklamla devam: aynı tuğlalarla, raketin üstünde 10 top. Deneme başına bir kez.
+        public bool CanContinue => state == State.End && !continued && grid != null && grid.GoldLeft > 0;
+
+        public void ContinueWithBalls(int n)
+        {
+            if (!CanContinue) return;
+            continued = true;
+            lossStreak = Mathf.Max(0, lossStreak - 1);
+            ballCount = Mathf.Min(n, MaxBalls);
+            for (int i = 0; i < ballCount; i++) { vel[i] = float2.zero; lost[i] = 0; cool[i] = 0f; }
+            speedMul = 1f;
+            sinceBreak = 0f;
+            aiming = dragging = false;
+            aimLine.enabled = false;
+            state = State.Aim;
+            BlockInput();
+            ui.ShowHint(Loc.T("hint"));
+        }
+
+        // Kazanınca ödüllü reklamla bölüm altını bir kez daha verilir.
+        public bool CanDoubleWin => !winDoubled && lastWinGold > 0;
+
+        public int DoubleWinGold()
+        {
+            if (!CanDoubleWin) return 0;
+            winDoubled = true;
+            SaveSystem.Data.gold += lastWinGold;
+            SaveSystem.Save();
+            return lastWinGold;
         }
 
         void HandleInput()

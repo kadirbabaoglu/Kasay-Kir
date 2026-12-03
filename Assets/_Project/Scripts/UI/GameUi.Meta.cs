@@ -58,7 +58,26 @@ namespace KasayiKir
         public void OpenShop(int tab)
         {
             if (tab >= 0) shopTab = tab;
-            var p = ModalHeader(Modal.Shop, Loc.T("shop"), 980, 1760);
+            var ads = AdService.I;
+            bool adRow = ads != null && ads.Started;
+            var p = ModalHeader(Modal.Shop, Loc.T("shop"), 980, adRow ? 1900 : 1760);
+            if (adRow)
+            {
+                int left = Progress.ShopAdsLeft;
+                var ab = Btn(p, "Reklam", Loc.F("adShop", Economy.ShopAdGold, left, Economy.ShopAdPerDay), 40, left > 0 ? Cyan : Card, left > 0 ? Ink : Muted, () =>
+                {
+                    if (Progress.ShopAdsLeft <= 0) { Toast(Loc.T("adShopDone")); return; }
+                    if (!ads.ShowRewarded(() =>
+                    {
+                        if (Progress.ShopAdsLeft <= 0) return;
+                        Progress.UseShopAd();
+                        Toast(Loc.F("goldPlus", Num(Economy.ShopAdGold)));
+                        RefreshCoins();
+                        if (modal == Modal.Shop) OpenShop();
+                    })) Toast(Loc.T("adNotReady"));
+                }, 0.5f);
+                Top((RectTransform)ab.transform, 0, 1740, 900, 120);
+            }
             var gold = Txt(p, "Altinim", Loc.F("yourGold", Num(SaveSystem.Data.gold)), 36, GoldText);
             Top(gold.rectTransform, 0, 150, 800, 50);
             string[] tabs = { Loc.T("tabPowers"), Loc.T("tabBoosters"), Loc.T("tabLooks") };
@@ -323,7 +342,9 @@ namespace KasayiKir
             bool avail = Progress.DailyAvailable(out int today);
             var d = SaveSystem.Data;
             int shownDay = avail ? today : Mathf.Max(1, d.dailyStreak);
-            var p = ModalHeader(Modal.Daily, Loc.T("daily"), 960, 1010);
+            var ads = AdService.I;
+            bool adOffer = avail && ads != null && ads.Started;
+            var p = ModalHeader(Modal.Daily, Loc.T("daily"), 960, adOffer ? 1170 : 1010);
             var sub = Txt(p, "Alt", Loc.T("dailySub"), 28, Muted);
             Top(sub.rectTransform, 0, 150, 820, 50);
             for (int k = 0; k < 7; k++)
@@ -355,6 +376,24 @@ namespace KasayiKir
                     if (screen == View.Menu) ShowMenu();
                 }, 0.6f);
                 Top((RectTransform)b.transform, 0, 800, 700, 150);
+                if (adOffer)
+                {
+                    var ad = Btn(p, "Reklam", Loc.T("adDaily"), 42, Cyan, Ink, () =>
+                    {
+                        if (!ads.ShowRewarded(() =>
+                        {
+                            if (!Progress.DailyAvailable(out _)) return;
+                            int g = Progress.ClaimDaily(out bool booster);
+                            SaveSystem.Data.gold += g;
+                            SaveSystem.Save();
+                            Toast(Loc.F("goldPlus", Num(g * 2)) + (booster ? "  ·  " + Loc.T("plusBooster") : ""));
+                            RefreshCoins();
+                            CloseModal();
+                            if (screen == View.Menu) ShowMenu();
+                        })) Toast(Loc.T("adNotReady"));
+                    }, 0.5f);
+                    Top((RectTransform)ad.transform, 0, 980, 700, 130);
+                }
             }
             else
             {
@@ -371,6 +410,70 @@ namespace KasayiKir
             if (!Progress.PickDailyVault(gc, out int w, out int i)) { Toast(Loc.F("vaultLocked", Progress.VaultUnlockWins)); return; }
             gc.SelectWorld(w);
             ShowPreLevel(i, true);
+        }
+
+        // ---------- İzin ve gizlilik ----------
+        // İlk açılışta bir kez: kişisel reklam izni. İki seçenek aynı büyüklükte; reddetmek kabul etmek kadar kolay.
+        void OpenConsent()
+        {
+            var p = OpenModal(Modal.Consent, 960, 1400);
+            var t = Txt(p, "Baslik", Loc.T("consentTitle"), 64, White);
+            Top(t.rectTransform, 0, 50, 880, 100);
+            var body = Txt(p, "Metin", Loc.T("consentBody"), 34, Muted, TextAnchor.UpperLeft, false);
+            body.horizontalOverflow = HorizontalWrapMode.Wrap;
+            Top(body.rectTransform, 0, 180, 840, 760);
+            var yes = Btn(p, "Evet", Loc.T("consentYes"), 48, Gold, Ink, () => ChooseConsent(true), 0.5f);
+            Top((RectTransform)yes.transform, -215, 980, 400, 150);
+            var no = Btn(p, "Hayir", Loc.T("consentNo"), 48, Gold, Ink, () => ChooseConsent(false), 0.5f);
+            Top((RectTransform)no.transform, 215, 980, 400, 150);
+            var pol = Btn(p, "Politika", Loc.T("privacy"), 36, Card, White, () => OpenPrivacy(), 0.5f);
+            Top((RectTransform)pol.transform, 0, 1190, 600, 110);
+        }
+
+        void ChooseConsent(bool personalized)
+        {
+            if (AdService.I != null) AdService.I.SetConsent(personalized);
+            else { SaveSystem.Data.consentAsked = true; SaveSystem.Data.adConsent = personalized; SaveSystem.Save(); }
+            CloseModal();
+            if (screen == View.Menu) ShowMenu();
+        }
+
+        void OpenPrivacy()
+        {
+            var p = ModalHeader(Modal.Privacy, Loc.T("privacy"), 960, 1760);
+            var view = UiKit.Rect(p, "Metin");
+            Top(view, 0, 180, 880, 1540);
+            var hit = view.gameObject.AddComponent<UnityEngine.UI.Image>();
+            hit.color = new Color(0f, 0f, 0f, 0.01f);
+            view.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
+            var sr = view.gameObject.AddComponent<UnityEngine.UI.ScrollRect>();
+            sr.horizontal = false;
+            sr.movementType = UnityEngine.UI.ScrollRect.MovementType.Clamped;
+            sr.scrollSensitivity = 30f;
+            var content = UiKit.Rect(view, "Icerik");
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.anchoredPosition = Vector2.zero;
+            var txt = Txt(content, "Yazi", Loc.T("privacyText"), 32, Muted, TextAnchor.UpperLeft, false);
+            txt.horizontalOverflow = HorizontalWrapMode.Wrap;
+            txt.rectTransform.anchorMin = new Vector2(0f, 1f);
+            txt.rectTransform.anchorMax = new Vector2(1f, 1f);
+            txt.rectTransform.pivot = new Vector2(0.5f, 1f);
+            txt.rectTransform.offsetMin = new Vector2(10f, 0f);
+            txt.rectTransform.offsetMax = new Vector2(-10f, 0f);
+            float h = txt.preferredHeight + 40f;
+            txt.rectTransform.sizeDelta = new Vector2(txt.rectTransform.sizeDelta.x, h);
+            content.sizeDelta = new Vector2(0f, h);
+            sr.content = content;
+            sr.viewport = view;
+        }
+
+        // Sonuç penceresinden çıkış: kurallar izin verirse önce geçiş reklamı, sonra istenen ekran.
+        void LeaveResult(System.Action next)
+        {
+            if (AdService.I != null) AdService.I.AfterLevelEnd(next);
+            else next();
         }
 
         string TasksSub()

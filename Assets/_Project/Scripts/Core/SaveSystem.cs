@@ -35,6 +35,12 @@ namespace KasayiKir
         public int statBricks, statVaults, statDiamonds, statExplosives, statHard, statCaps, statSplits;
         public int statThree, statBoss, statPeak, statWorldsDone;
         public int adCounter;
+        // Reklam: izin penceresi cevabı, geçiş reklamı sayaçları, mağazadaki ödüllü reklam hakkı
+        public bool consentAsked, adConsent;
+        public int levelEndsSinceInter, levelEndsSinceRewarded = 99;
+        public long lastInterUnix;
+        public string shopAdDay = "";
+        public int shopAdCount;
         public bool music = true, sfx = true, haptics = true, devStats = true;
         public int seenBricks;               // ipucu gösterilmiş tuğla türleri (bit = tür)
         public bool testUnlockAll;           // yalnız editör / geliştirme sürümünde: bütün bölümler açık

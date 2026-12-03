@@ -288,17 +288,23 @@ Tek para birimi altındır; gelir reklamdan gelir ve reklamlar az tutulur (Kadir
 | Kaybedince | Raketin üstünde 10 topla devam | Bölüm başına 1 |
 | Kazanınca | Bölüm altını 2 katı | Bölüm başına 1 |
 | Günlük ödülde | Ödül 2 katı | Günde 1 |
-| Mağazada | 50 altın | Günde 3 |
+| Mağazada | 150 altın (bölüm gelirinin ≈%27'si) | Günde 3 |
 
 **Ara reklam:**
 
 - İlk 10 bölümde hiç yok.
 - Sonra en az 3 bölümde bir ve en az 4 dakika arayla.
 - Yalnız bölüm sonunda çıkar, oyun ortasında asla.
-- Ödüllü reklam izlendiyse sonraki 2 bölümde yok.
+- Ödüllü reklam izlendiyse sonraki 2 bölüm sonunda yok.
 - Banner reklam yok.
 
-Reklamlar LevelPlay üzerinden gelir. Yeni oyun için LevelPlay panelinde yeni uygulama ve yeni reklam birimleri açılır; RunTheForest'ın kodları kullanılmaz.
+Kurallar kodda `AdService.cs` içinde; sayaçlar kayıt dosyasında tutulur, oyun kapanıp açılsa da sıfırlanmaz. Reklam hazır değilse ya da internet yoksa oyun reklamsız devam eder; ödüllü düğmeye basılınca "Reklam henüz hazır değil" yazar.
+
+**Reklamların ekonomiye etkisi:** Kazanınca 2 kat altın, kullanan oyuncunun bölüm gelirini ikiye katlar. Ödüllü reklamlarda oyuncuların genelde %20–40'ı izler (sektör ortalaması, bizim ölçümümüz değil); kazanmaların %30'unda izlenirse gelir ≈%30 artar ve harcama çizelgesi ≈%20 öne kayar: son görünüm 5-11 yerine 4. dünyanın sonlarında alınır. Gerçek izlenme oranı 8. adımdaki istatistikle ölçülüp fiyatlar gerekirse buna göre ayarlanır.
+
+**İzin:** İlk açılışta "Reklamlar ve gizlilik" penceresi kişisel reklam iznini sorar; "İzin ver" ve "İzin verme" aynı büyüklüktedir. Cevap `LevelPlayPrivacySettings.SetGDPRConsent` ile SDK başlamadan önce verilir ve Ayarlar → Kişisel reklamlar'dan değiştirilebilir. Gizlilik politikası oyunun içinde (Ayarlar → Gizlilik politikası) ve `Docs/GizlilikPolitikasi.md` dosyasındadır; Google Play için herkese açık bir adreste de yayımlanması gerekir.
+
+Reklamlar LevelPlay (Ads Mediation paketi 9.7.1, ağlar: ironSource Ads ve Unity Ads) üzerinden gelir. Ball Heist'in LevelPlay'de kendi uygulaması ve reklam birimleri var (Android: uygulama `297f441fd`, ödüllü `pj39v17054zv5el8`, geçiş `jgrulo669cgrzfft`; iOS: uygulama `297f6814d`, ödüllü `8yyl4rpo6e2b3thm`, geçiş `liykzkk1hrgdr7ts`). Android bağımlılıkları `Assets/Plugins/Android/mainTemplate.gradle` içine kendiliğinden yazılır. Geliştirme sürümünde Ayarlar'daki REKLAM TESTİ düğmesi LevelPlay Test Suite'i açar; yayın sürümünde görünmez.
 
 ## Görsel ve ses tarzı
 
