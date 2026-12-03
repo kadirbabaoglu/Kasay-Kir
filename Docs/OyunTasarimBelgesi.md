@@ -306,6 +306,20 @@ Kurallar kodda `AdService.cs` içinde; sayaçlar kayıt dosyasında tutulur, oyu
 
 Reklamlar LevelPlay (Ads Mediation paketi 9.7.1, ağlar: ironSource Ads ve Unity Ads) üzerinden gelir. Ball Heist'in LevelPlay'de kendi uygulaması ve reklam birimleri var (Android: uygulama `297f441fd`, ödüllü `pj39v17054zv5el8`, geçiş `jgrulo669cgrzfft`; iOS: uygulama `297f6814d`, ödüllü `8yyl4rpo6e2b3thm`, geçiş `liykzkk1hrgdr7ts`). Android bağımlılıkları `Assets/Plugins/Android/mainTemplate.gradle` içine kendiliğinden yazılır. Geliştirme sürümünde Ayarlar'daki REKLAM TESTİ düğmesi LevelPlay Test Suite'i açar; yayın sürümünde görünmez.
 
+## İstatistik
+
+Zorluğu gerçek oyuncu verisiyle düzeltmek için (bkz. "Gerçek oyuncuyla düzeltme planı") Unity Analytics kullanılır. Unity Cloud'daki proje: `KasayiKir` (kuruluş `kbabaoglu42`). Veri yalnız ilk açılıştaki izin verildiyse gönderilir; Ayarlar → Kişisel reklamlar kapatılınca toplama durur. Unity 6'nın izin çerçevesi (`EndUserConsent`, analitik izni) kullanılır.
+
+Unity Analytics yalnız panelde tanımlı olayları kabul eder. Unity Cloud → Analytics → Event Manager'da önce parametreler, sonra olaylar açılır:
+
+| Olay | Ne zaman | Parametreler |
+| --- | --- | --- |
+| `levelStart` | Denemenin ilk atışında | `worldNumber` (int), `levelNumber` (int), `attemptNumber` (int), `boosterMask` (int: 1 = +5 top, 2 = kalkan, 4 = geniş raket), `giftRun` (bool), `dailyVault` (bool) |
+| `levelEnd` | Deneme bitince (kazanma, kaybedip çıkma ya da yarıda bırakma) | `worldNumber`, `levelNumber`, `attemptNumber`, `levelResult` (string: win / lose / quit), `starCount` (int), `ballsAtOpen` (int), `durationSeconds` (int), `bricksBroken` (int), `goldEarned` (int), `continuedAfterLoss` (bool) |
+| `adWatched` | Ödüllü reklam sonuna kadar izlenince ya da geçiş reklamı kapanınca | `adFormat` (string: rewarded / interstitial), `adPlacement` (string: continue / doubleGold / daily / shop / levelEnd) |
+
+Bu verilerle bölüm başına gerçek kazanma olasılığı (`win` sayısı / `levelEnd` sayısı), deneme sayısı dağılımı, 2. yıldız eşiği (kazanmalarda `ballsAtOpen`'ın %40'lık dilimi), hazırlık gücü ve reklam kullanım oranları hesaplanır.
+
 ## Görsel ve ses tarzı
 
 Görünüm canlı ve sade: koyu lacivert zemin üzerinde parlak renkli küçük kare tuğlalar, beyaz toplar. Referans videodaki gibi okunaklı, ama her dünyanın kendi renk paleti var.
@@ -401,7 +415,7 @@ Akıcılığın sırrı topların Unity'nin genel fizik motoruyla değil, oyuna 
 | Kayıt | JSON dosyası, geçici dosya + yedek |
 | Dil | Türkçe ve İngilizce metin tablosu; telefonun diline göre açılır |
 | Reklam | LevelPlay Unity eklentisi; izin penceresi (Avrupa için onay, iOS için takip izni) |
-| İstatistik | Bölüm başlama, kazanma, kaybetme, reklam olayları (Unity Analytics ya da Firebase) |
+| İstatistik | Unity Analytics 6.3 (`Telemetry.cs`); bölüm başlama/bitiş ve reklam olayları, yalnız izin verildiyse |
 
 **Performans hedefleri** (Redmi Note 11 sınıfı telefonda):
 

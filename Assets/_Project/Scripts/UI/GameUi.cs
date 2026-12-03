@@ -572,7 +572,7 @@ namespace KasayiKir
             {
                 var ad = Btn(p, "Reklam", Loc.T("adDouble"), 46, Cyan, Ink, () =>
                 {
-                    if (!ads.ShowRewarded(() =>
+                    if (!ads.ShowRewarded("doubleGold", () =>
                     {
                         int add = gc.DoubleWinGold();
                         if (add <= 0) return;
@@ -612,7 +612,7 @@ namespace KasayiKir
                 // Tasarım: en üstte ve en büyük düğme reklamla devam.
                 var ad = Btn(p, "Reklam", Loc.F("adContinue", Economy.ContinueBalls), 46, Cyan, Ink, () =>
                 {
-                    if (!ads.ShowRewarded(() =>
+                    if (!ads.ShowRewarded("continue", () =>
                     {
                         if (!gc.CanContinue) return;
                         CloseModal();

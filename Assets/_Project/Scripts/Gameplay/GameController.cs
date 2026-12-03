@@ -82,6 +82,10 @@ namespace KasayiKir
         bool statsFlushed = true, dailyVault;
         int lastWinGold;
         bool winDoubled, continued;
+        // İstatistik: denemenin ilk atışında sayılır
+        bool attemptLogged, lostShown, giftRun;
+        int attemptNo, boosterMask;
+        float attemptStart;
         static readonly Color32 BallFire = new Color32(255, 150, 70, 255);
         static readonly Color32[] WorldBg =
         {
@@ -198,10 +202,13 @@ namespace KasayiKir
             paddleY = screenTop * 0.075f;
         }
 
-        void StartLevel(int index, bool resetStreak, bool plus5 = false, bool shield = false, bool wide = false)
+        void StartLevel(int index, bool resetStreak, bool plus5 = false, bool shield = false, bool wide = false, bool daily = false)
         {
             if (!statsFlushed && brokenCount > 0) FlushStats(false, 0, 0);
             continued = false;
+            dailyVault = daily;
+            attemptLogged = lostShown = giftRun = false;
+            boosterMask = (plus5 ? 1 : 0) | (shield ? 2 : 0) | (wide ? 4 : 0);
             int n = LevelCount;
             bool gift = false;
             float paddlePct = world != null ? world.paddleWidthPercent : 30f;
@@ -215,6 +222,7 @@ namespace KasayiKir
                 var lv = world.levels[index];
                 gift = lossStreak >= GiftAfterLosses;
                 if (gift) lossStreak = 0;
+                giftRun = gift;
                 int unknown = lv.map != null ? grid.LoadFromTexture(lv.map, gridTop) : 0;
                 if (lv.map == null) grid.LoadTestVault(gridTop);
                 if (unknown > 0) Debug.LogWarning($"[KasayiKir] {lv.map.name}: {unknown} piksel tanınmayan renkte, normal tuğla sayıldı.");
@@ -653,6 +661,9 @@ namespace KasayiKir
         {
             if (statsFlushed) return;
             statsFlushed = true;
+            if (attemptLogged)
+                Telemetry.LevelEnd(WorldNumber, levelIndex + 1, attemptNo, won ? "win" : lostShown ? "lose" : "quit", stars, ballsOpen,
+                    Mathf.RoundToInt(Time.realtimeSinceStartup - attemptStart), brokenCount, won ? lastWinGold : 0, continued);
             var st = new Progress.LevelStats
             {
                 bricks = brokenCount, diamonds = diamondsBroken, explosives = explosivesBroken, hard = hardBroken,
@@ -875,6 +886,15 @@ namespace KasayiKir
 
         void Launch(float2 dir)
         {
+            if (!attemptLogged && LevelCount > 0)
+            {
+                attemptLogged = true;
+                attemptStart = Time.realtimeSinceStartup;
+                int g = GlobalIndex(levelIndex);
+                var att = SaveSystem.Data.attempts;
+                attemptNo = g >= 0 && g < att.Length ? ++att[g] : 1;
+                Telemetry.LevelStart(WorldNumber, levelIndex + 1, attemptNo, boosterMask, giftRun, dailyVault);
+            }
             // Birden çok başlangıç topu küçük bir yelpaze halinde çıkar.
             for (int k = 0; k < ballCount; k++)
             {
@@ -906,6 +926,7 @@ namespace KasayiKir
             Haptics.Medium();
             int pct = grid.GoldTotal == 0 ? 0 : Mathf.RoundToInt(100f * (grid.GoldTotal - grid.GoldLeft) / grid.GoldTotal);
             AdService.OnLevelEnd();
+            lostShown = true;
             ui.ShowLose(pct, lossStreak >= GiftAfterLosses);
             // İstatistik burada değil, oyuncu sonuç penceresinden çıkınca yazılır (reklamla devam edebilir).
         }
@@ -1203,15 +1224,12 @@ namespace KasayiKir
         public void PlayLevel(int index, bool plus5, bool shield, bool wide, bool daily = false)
         {
             field.gameObject.SetActive(true);
-            StartLevel(index, false, plus5, shield, wide);
-            dailyVault = daily;
+            StartLevel(index, false, plus5, shield, wide, daily);
         }
 
         public void Restart()
         {
-            bool d = dailyVault;
-            StartLevel(levelIndex, false);
-            dailyVault = d;
+            StartLevel(levelIndex, false, daily: dailyVault);
         }
 
         public void NextLevel()

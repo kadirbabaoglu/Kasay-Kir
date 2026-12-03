@@ -45,6 +45,7 @@ namespace KasayiKir
 
         // Ödüllü reklam o an gösteriliyorsa: ödül ve kapanış hangi sırayla gelirse gelsin ödül bir kez verilir.
         Action pendingReward;
+        string pendingPlacement;
         bool rewardEarned, rewardedClosed, rewardedShowing;
         Action pendingAfterInter;
 
@@ -89,7 +90,7 @@ namespace KasayiKir
             d.consentAsked = true;
             d.adConsent = personalized;
             SaveSystem.Save();
-            if (initStarted) LevelPlayPrivacySettings.SetGDPRConsent(personalized);
+            if (initStarted) { LevelPlayPrivacySettings.SetGDPRConsent(personalized); Telemetry.Apply(); }
             else Begin();
         }
 
@@ -103,6 +104,7 @@ namespace KasayiKir
             LevelPlay.OnInitSuccess += OnInitSuccess;
             LevelPlay.OnInitFailed += OnInitFailed;
             LevelPlay.Init(AppKey);
+            Telemetry.Init();
             // Editörde OnInitSuccess her zaman gelmeyebilir; sahte reklamlar başlatma beklenmeden de çalışır.
             if (Application.isEditor) Invoke(nameof(CreateAds), 1.5f);
         }
@@ -165,10 +167,11 @@ namespace KasayiKir
         }
 
         // Ödül yalnız reklam sonuna kadar izlenirse verilir. Hazır değilse false döner (oyun mesaj gösterir).
-        public bool ShowRewarded(Action onReward)
+        public bool ShowRewarded(string placement, Action onReward)
         {
             if (rewardedShowing || !RewardedReady) return false;
             pendingReward = onReward;
+            pendingPlacement = placement;
             rewardEarned = rewardedClosed = false;
             rewardedShowing = true;
             AudioListener.pause = true;
@@ -200,6 +203,7 @@ namespace KasayiKir
             rewardedShowing = false;
             SaveSystem.Data.levelEndsSinceRewarded = 0;
             SaveSystem.Save();
+            Telemetry.AdWatched("rewarded", pendingPlacement);
             cb?.Invoke();
         }
 
@@ -270,6 +274,7 @@ namespace KasayiKir
             d.levelEndsSinceInter = 0;
             d.lastInterUnix = Now;
             SaveSystem.Save();
+            Telemetry.AdWatched("interstitial", "levelEnd");
             FinishInter();
         }
 

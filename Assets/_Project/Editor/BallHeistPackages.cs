@@ -18,6 +18,14 @@ namespace KasayiKir.EditorTools
             Debug.Log("[BallHeist] Ads Mediation paketi isteniyor...");
         }
 
+        [MenuItem("Ball Heist/İstatistik paketini kur (Analytics)")]
+        static void InstallAnalytics()
+        {
+            req = Client.Add("com.unity.services.analytics");
+            EditorApplication.update += Poll;
+            Debug.Log("[BallHeist] Analytics paketi isteniyor...");
+        }
+
         static void Poll()
         {
             if (req == null || !req.IsCompleted) return;

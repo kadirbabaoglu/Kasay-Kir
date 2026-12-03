@@ -67,7 +67,7 @@ namespace KasayiKir
                 var ab = Btn(p, "Reklam", Loc.F("adShop", Economy.ShopAdGold, left, Economy.ShopAdPerDay), 40, left > 0 ? Cyan : Card, left > 0 ? Ink : Muted, () =>
                 {
                     if (Progress.ShopAdsLeft <= 0) { Toast(Loc.T("adShopDone")); return; }
-                    if (!ads.ShowRewarded(() =>
+                    if (!ads.ShowRewarded("shop", () =>
                     {
                         if (Progress.ShopAdsLeft <= 0) return;
                         Progress.UseShopAd();
@@ -380,7 +380,7 @@ namespace KasayiKir
                 {
                     var ad = Btn(p, "Reklam", Loc.T("adDaily"), 42, Cyan, Ink, () =>
                     {
-                        if (!ads.ShowRewarded(() =>
+                        if (!ads.ShowRewarded("daily", () =>
                         {
                             if (!Progress.DailyAvailable(out _)) return;
                             int g = Progress.ClaimDaily(out bool booster);

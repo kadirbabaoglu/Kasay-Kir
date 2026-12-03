@@ -41,6 +41,7 @@ namespace KasayiKir
         public long lastInterUnix;
         public string shopAdDay = "";
         public int shopAdCount;
+        public int[] attempts = new int[300];   // bölüm başına deneme sayısı (istatistik için)
         public bool music = true, sfx = true, haptics = true, devStats = true;
         public int seenBricks;               // ipucu gösterilmiş tuğla türleri (bit = tür)
         public bool testUnlockAll;           // yalnız editör / geliştirme sürümünde: bütün bölümler açık
@@ -88,6 +89,7 @@ namespace KasayiKir
             if (d.stars == null || d.stars.Length < 300) Array.Resize(ref d.stars, 300);
             if (d.powerLevels == null || d.powerLevels.Length < 5) Array.Resize(ref d.powerLevels, 5);
             if (d.boosters == null || d.boosters.Length < 3) Array.Resize(ref d.boosters, 3);
+            if (d.attempts == null || d.attempts.Length < 300) Array.Resize(ref d.attempts, 300);
             if (d.taskIds == null) d.taskIds = new int[0];
             if (d.taskProgress == null || d.taskProgress.Length != d.taskIds.Length) d.taskProgress = new int[d.taskIds.Length];
             if (d.taskClaimed == null || d.taskClaimed.Length != d.taskIds.Length) d.taskClaimed = new bool[d.taskIds.Length];
