@@ -1,0 +1,84 @@
+using UnityEngine;
+
+namespace KasayiKir
+{
+    // Basit şekiller kodla çizilir; dışarıdan görsel gerekmez.
+    public static class ProcTex
+    {
+        static Texture2D New(int w, int h)
+        {
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            t.wrapMode = TextureWrapMode.Clamp;
+            t.filterMode = FilterMode.Bilinear;
+            return t;
+        }
+
+        static float RoundAlpha(float x, float y, float x0, float y0, float x1, float y1, float rad)
+        {
+            float cx = Mathf.Clamp(x, x0 + rad, x1 - rad);
+            float cy = Mathf.Clamp(y, y0 + rad, y1 - rad);
+            float d = Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+            return Mathf.Clamp01(rad - d + 0.5f);
+        }
+
+        public static Texture2D Circle(int s)
+        {
+            var t = New(s, s);
+            var px = new Color32[s * s];
+            float c = (s - 1) * 0.5f, r = s * 0.5f - 1f;
+            for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c));
+                px[y * s + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(r - d + 0.5f) * 255f));
+            }
+            t.SetPixels32(px);
+            t.Apply(false, true);
+            return t;
+        }
+
+        // 96x32: [0-31] tuğla, [32-63] düz duvar, [64-95] çizgili altın.
+        public static Texture2D BrickAtlas()
+        {
+            const int W = 96, H = 32;
+            var t = New(W, H);
+            var px = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                float fx = x + 0.5f, fy = y + 0.5f;
+                Color32 col;
+                if (x >= 32 && x < 64) col = new Color32(235, 235, 235, 255);
+                else
+                {
+                    int ox = x < 32 ? 0 : 64;
+                    float a = RoundAlpha(fx - ox, fy, 1f, 1f, 31f, 31f, 5f);
+                    float shade = fy > 25f ? 1f : (fy < 7f ? 0.72f : 0.88f);
+                    if (ox == 64 && ((x - ox + y) / 4) % 2 == 0 && shade < 1f) shade += 0.1f;
+                    byte v = (byte)(shade * 255f);
+                    col = new Color32(v, v, v, (byte)(a * 255f));
+                }
+                px[y * W + x] = col;
+            }
+            t.SetPixels32(px);
+            t.Apply(false, true);
+            return t;
+        }
+
+        public static Texture2D RoundRect(int w, int h, float rad)
+        {
+            var t = New(w, h);
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float a = RoundAlpha(x + 0.5f, y + 0.5f, 0f, 0f, w, h, rad);
+                byte v = (byte)(y < 5 ? 200 : 255);
+                px[y * w + x] = new Color32(v, v, v, (byte)(a * 255f));
+            }
+            t.SetPixels32(px);
+            t.Apply(false, true);
+            return t;
+        }
+    }
+}
