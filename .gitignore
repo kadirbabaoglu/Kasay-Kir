@@ -10,6 +10,8 @@
 /[Rr]ecordings/
 /Assets/Plugins/Editor/JetBrains*
 .utmp/
+# İmza anahtarı: git'e girmez, ayrıca yedeklenir
+/[Kk]eys/
 
 # IDE
 .vs/
