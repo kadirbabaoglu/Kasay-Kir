@@ -27,6 +27,8 @@ namespace KasayiKir
         const float BallRadius = 0.06f;
         const float MaxBounce = 60f * Mathf.Deg2Rad;
         const float PaddleH = 0.22f;
+        // Raket ekranın altından bu oranda yukarıda; altındaki şerit parmak için (parmak raketi ve topu kapatmasın).
+        const float PaddleFrac = 0.11f;
         const float ShieldSeconds = 8f;
         const float WideSeconds = 10f, FireSeconds = 6f, SlowSeconds = 6f;
         const int MultiShotBalls = 20;
@@ -60,6 +62,7 @@ namespace KasayiKir
         Mesh ballMesh;
         Transform paddle;
         SpriteRenderer paddleSr;
+        Transform grip;
         LineRenderer aimLine;
         GameUi ui;
         Transform field;
@@ -167,6 +170,7 @@ namespace KasayiKir
             BuildAimLine();
             BuildFrame();
             BuildShield();
+            BuildTouchZone();
             ui = new GameUi(this);
             AdService.I.StartIfConsentKnown();
         }
@@ -190,7 +194,7 @@ namespace KasayiKir
         {
             // Ekran genişliği 10 birim; ızgara 15 birim yüksek. Kısa ekranlarda yanlarda boşluk kalır.
             hudFrac = Mathf.Clamp(GameUi.HudFraction(), 0.145f, 0.22f);
-            float minTop = (BrickGrid.Rows * BrickGrid.CellSize + 2.2f) / (1f - hudFrac - 0.075f);
+            float minTop = (BrickGrid.Rows * BrickGrid.CellSize + 1.8f) / (1f - hudFrac - PaddleFrac);
             screenTop = Mathf.Max(W / cam.aspect, minTop);
             cam.orthographic = true;
             cam.orthographicSize = screenTop * 0.5f;
@@ -199,7 +203,7 @@ namespace KasayiKir
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color32(11, 18, 48, 255);
             gridTop = screenTop * (1f - hudFrac);
-            paddleY = screenTop * 0.075f;
+            paddleY = screenTop * PaddleFrac;
         }
 
         void StartLevel(int index, bool resetStreak, bool plus5 = false, bool shield = false, bool wide = false, bool daily = false)
@@ -319,6 +323,7 @@ namespace KasayiKir
             plusOnes.Tick(dt);
             UpdateShake(Time.unscaledDeltaTime);
             paddle.position = new Vector3(paddleX, paddleY, 0f);
+            grip.position = new Vector3(paddleX, grip.position.y, 0f);
             ui.Tick(Time.unscaledDeltaTime, ballCount, lostCount, grid.BricksLeft, grid.GoldLeft, grid.GoldTotal, simMs);
         }
 
@@ -1130,6 +1135,46 @@ namespace KasayiKir
             shieldSr.color = new Color32(76, 195, 255, 230);
             shieldSr.sortingOrder = 4;
             shieldSr.enabled = false;
+        }
+
+        // Parmak şeridi: raketin altındaki alan. Raketin altındaki tutamak parmağın nereye konacağını gösterir;
+        // kontrol göreli olduğu için ekranın her yeri çalışır ama burada parmak oyunu kapatmaz.
+        void BuildTouchZone()
+        {
+            float top = paddleY - PaddleH * 0.5f - 0.45f;
+            var band = new GameObject("ParmakSeridi");
+            band.transform.SetParent(field, false);
+            band.transform.position = new Vector3(W * 0.5f, top * 0.5f - 0.5f, 0f);
+            band.transform.localScale = new Vector3(W + 6f, top + 1f, 1f);
+            var bsr = band.AddComponent<SpriteRenderer>();
+            bsr.sprite = Sprite.Create(ProcTex.Square(4), new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f, 0, SpriteMeshType.FullRect);
+            bsr.sharedMaterial = new Material(unlitMaterial);
+            bsr.color = new Color(1f, 1f, 1f, 0.035f);
+            bsr.sortingOrder = -5;
+
+            var line = new GameObject("SeritCizgisi");
+            line.transform.SetParent(field, false);
+            line.transform.position = new Vector3(W * 0.5f, top, 0f);
+            line.transform.localScale = new Vector3(W + 6f, 0.03f, 1f);
+            var lsr = line.AddComponent<SpriteRenderer>();
+            lsr.sprite = bsr.sprite;
+            lsr.sharedMaterial = bsr.sharedMaterial;
+            lsr.color = new Color(1f, 1f, 1f, 0.08f);
+            lsr.sortingOrder = -4;
+
+            var g = new GameObject("Tutamak");
+            g.transform.SetParent(field, false);
+            grip = g.transform;
+            grip.position = new Vector3(paddleX, top * 0.5f, 0f);
+            var gsr = g.AddComponent<SpriteRenderer>();
+            var tex = ProcTex.RoundRect(128, 32, 15f);
+            gsr.sprite = Sprite.Create(tex, new Rect(0, 0, 128, 32), new Vector2(0.5f, 0.5f), 128f, 0,
+                SpriteMeshType.FullRect, new Vector4(16, 0, 16, 0));
+            gsr.drawMode = SpriteDrawMode.Sliced;
+            gsr.size = new Vector2(1.1f, 0.16f);
+            gsr.sharedMaterial = new Material(unlitMaterial);
+            gsr.color = new Color(1f, 1f, 1f, 0.22f);
+            gsr.sortingOrder = -3;
         }
 
         // ---------- arayüzün kullandığı işlemler ----------
