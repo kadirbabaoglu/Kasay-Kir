@@ -149,6 +149,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KasayiKir.GameController
   unlitMaterial: {fileID: 2100000, guid: 42ab7beed2f8c4e8c821106fd19c9302, type: 2}
+  world: {fileID: 11400000, guid: 389f048e4279845fd855db7a64d8e806, type: 2}
 --- !u!4 &794527228
 Transform:
   m_ObjectHideFlags: 0

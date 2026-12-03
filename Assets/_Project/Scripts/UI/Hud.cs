@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using UnityEngine;
@@ -11,13 +12,14 @@ namespace KasayiKir
     public sealed class Hud
     {
         readonly Font font;
-        readonly Text topT, lostT, leftT, goldT, perfT, msgT, hintT;
-        readonly RectTransform goldFill, btnRect;
+        readonly Text topT, lostT, leftT, goldT, perfT, msgT, hintT, levelT;
+        readonly RectTransform goldFill;
+        readonly List<RectTransform> buttons = new List<RectTransform>();
         readonly GameObject msgPanel;
         float acc;
         int frames;
 
-        public Hud(System.Action onStress)
+        public Hud(System.Action onStress, System.Action onPrev, System.Action onNext)
         {
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (EventSystem.current == null)
@@ -45,38 +47,44 @@ namespace KasayiKir
             lostT = Label(safe, "Kayip", tl, new Vector2(270, -30), new Vector2(220, 140), 60, TextAnchor.UpperLeft, white);
             leftT = Label(safe, "KalanTugla", tl, new Vector2(500, -30), new Vector2(300, 140), 60, TextAnchor.UpperLeft, white);
 
-            var btn = Box(safe, "HizTesti", new Vector2(1f, 1f), new Vector2(-30, -35), new Vector2(230, 120), new Color32(255, 200, 61, 255));
-            btn.raycastTarget = true;
-            btnRect = btn.rectTransform;
-            btn.gameObject.AddComponent<Button>().onClick.AddListener(() => onStress());
-            var bt = Label(btnRect, "Yazi", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(230, 120), 30, TextAnchor.MiddleCenter, new Color32(11, 18, 48, 255));
-            bt.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            bt.text = "HIZ TESTİ\n+1000 top";
+            var tr = new Vector2(1f, 1f);
+            var navy = new Color32(11, 18, 48, 255);
+            MakeButton(safe, "HizTesti", tr, new Vector2(-30, -35), new Vector2(230, 120), new Color32(255, 200, 61, 255), "HIZ TESTİ\n+1000 top", 30, navy, onStress);
+            var dim = new Color(1f, 1f, 1f, 0.1f);
+            MakeButton(safe, "Onceki", tr, new Vector2(-270, -250), new Vector2(84, 66), dim, "<", 40, white, onPrev);
+            MakeButton(safe, "Sonraki", tr, new Vector2(-30, -250), new Vector2(84, 66), dim, ">", 40, white, onNext);
+            levelT = Label(safe, "Bolum", tr, new Vector2(-118, -250), new Vector2(148, 66), 32, TextAnchor.MiddleCenter, white);
 
-            var bar = Box(safe, "KasaCubugu", tl, new Vector2(40, -190), new Vector2(620, 26), new Color(1f, 1f, 1f, 0.09f));
+            var bar = Box(safe, "KasaCubugu", tl, new Vector2(40, -190), new Vector2(480, 26), new Color(1f, 1f, 1f, 0.09f));
             var fill = Box(bar.rectTransform, "Dolu", Vector2.zero, Vector2.zero, Vector2.zero, new Color32(255, 176, 0, 255));
             goldFill = fill.rectTransform;
             goldFill.anchorMin = Vector2.zero;
             goldFill.anchorMax = new Vector2(0f, 1f);
             goldFill.offsetMin = Vector2.zero;
             goldFill.offsetMax = Vector2.zero;
-            goldT = Label(safe, "Altin", tl, new Vector2(680, -180), new Vector2(380, 50), 30, TextAnchor.UpperLeft, new Color32(255, 214, 107, 255));
-            perfT = Label(safe, "Hiz", tl, new Vector2(40, -232), new Vector2(1000, 40), 28, TextAnchor.UpperLeft, new Color32(174, 184, 224, 255));
+            goldT = Label(safe, "Altin", tl, new Vector2(540, -180), new Vector2(300, 50), 30, TextAnchor.UpperLeft, new Color32(255, 214, 107, 255));
+            perfT = Label(safe, "Hiz", tl, new Vector2(40, -240), new Vector2(620, 40), 28, TextAnchor.UpperLeft, new Color32(174, 184, 224, 255));
 
             hintT = Label(safe, "Ipucu", new Vector2(0.5f, 0f), new Vector2(0, 330), new Vector2(1000, 60), 36, TextAnchor.MiddleCenter, new Color32(200, 209, 244, 255));
             hintT.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            hintT.text = "Basılı tut, nişan al, bırak";
 
-            var panel = Box(safe, "Mesaj", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 520), new Color(0.02f, 0.04f, 0.11f, 0.9f));
+
+            var panel = Box(safe, "Mesaj", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960, 820), new Color(0.02f, 0.04f, 0.11f, 0.92f));
             panel.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             msgPanel = panel.gameObject;
-            msgT = Label(panel.rectTransform, "Yazi", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(880, 500), 60, TextAnchor.MiddleCenter, white);
+            msgT = Label(panel.rectTransform, "Yazi", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(920, 780), 56, TextAnchor.MiddleCenter, white);
             msgT.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             msgPanel.SetActive(false);
         }
 
-        public bool IsOverButton(Vector2 screenPos) =>
-            RectTransformUtility.RectangleContainsScreenPoint(btnRect, screenPos, null);
+        public bool IsOverButton(Vector2 screenPos)
+        {
+            foreach (var b in buttons)
+                if (RectTransformUtility.RectangleContainsScreenPoint(b, screenPos, null)) return true;
+            return false;
+        }
+
+        public void SetLevel(string label) => levelT.text = label;
 
         public void ShowMessage(string m)
         {
@@ -84,7 +92,11 @@ namespace KasayiKir
             if (m != null) msgT.text = m;
         }
 
-        public void ShowHint(bool on) => hintT.gameObject.SetActive(on);
+        public void ShowHint(string text)
+        {
+            hintT.gameObject.SetActive(text != null);
+            if (text != null) hintT.text = text;
+        }
 
         public void Tick(float dt, int balls, int lost, int left, int goldLeft, int goldTotal, double simMs)
         {
@@ -153,6 +165,19 @@ namespace KasayiKir
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             return t;
+        }
+
+        void MakeButton(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color bg,
+            string text, int fontSize, Color fg, System.Action onClick)
+        {
+            var img = Box(parent, name, anchor, pos, size, bg);
+            img.raycastTarget = true;
+            img.gameObject.AddComponent<Button>().onClick.AddListener(() => onClick());
+            buttons.Add(img.rectTransform);
+            var t = Label(img.rectTransform, "Yazi", new Vector2(0.5f, 0.5f), Vector2.zero, size, fontSize, TextAnchor.MiddleCenter, fg);
+            t.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            t.supportRichText = false;
+            t.text = text;
         }
 
         static Image Box(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color color)

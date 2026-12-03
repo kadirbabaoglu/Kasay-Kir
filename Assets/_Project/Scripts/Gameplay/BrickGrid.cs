@@ -83,6 +83,29 @@ namespace KasayiKir
                 Cells[row + 23 + s] = Wall; Cells[row + 24 + s] = Wall;
             }
 
+            Finish();
+        }
+
+        // Bölüm PNG'sinden kurar. Tanınmayan renkli piksel sayısını döner.
+        public int LoadFromTexture(Texture2D tex, float top)
+        {
+            Top = top;
+            int unknown = 0;
+            var px = tex.GetPixels32();
+            int w = tex.width, h = tex.height;
+            for (int r = 0; r < Rows; r++)
+            for (int c = 0; c < Cols; c++)
+            {
+                byte k = Empty;
+                if (c < w && r < h) k = LevelPalette.Match(px[(h - 1 - r) * w + c], ref unknown);
+                Cells[r * Cols + c] = k;
+            }
+            Finish();
+            return unknown;
+        }
+
+        void Finish()
+        {
             int bricks = 0, gold = 0;
             for (int i = 0; i < Cells.Length; i++)
             {

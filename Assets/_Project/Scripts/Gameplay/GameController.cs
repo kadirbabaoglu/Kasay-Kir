@@ -7,21 +7,23 @@ using UnityEngine.Rendering;
 
 namespace KasayiKir
 {
-    // 2. adım çekirdeği: raket, nişan, toplar, tuğla ızgarası, +1 top kuralı, kayıp ve sayaçlar.
+    // Oyun çekirdeği: raket, nişan, toplar, tuğla ızgarası, +1 top kuralı, kayıp, sayaçlar,
+    // PNG'den bölüm, kazanma/kaybetme, yıldızlar ve uyarlanan zorluk.
     // Toplar genel fizik motorunu kullanmaz; konum/hız dizileri Burst + Jobs ile ilerler.
     public class GameController : MonoBehaviour
     {
         [Tooltip("URP 2D Sprite-Unlit-Default shader'lı malzeme. Sahne kurucu atar.")]
         public Material unlitMaterial;
+        [Tooltip("Oynanacak dünya. Boşsa koddaki deneme kasası açılır.")]
+        public WorldConfig world;
 
         public const int MaxBalls = 1500;
         const float W = BrickGrid.Width;
         const float BallRadius = 0.06f;
-        const float BaseSpeed = 10f;
         const float MaxBounce = 60f * Mathf.Deg2Rad;
         const float PaddleH = 0.22f;
-        const float PaddleWidthFrac = 0.30f;
-        const float HudFrac = 0.13f;
+        const float HudFrac = 0.145f;
+        const int GiftAfterLosses = 3;
         const int EveryNthSpawns = 3;
 
         enum State { Aim, Play, End }
@@ -37,10 +39,15 @@ namespace KasayiKir
         NativeQueue<int> hits;
         int ballCount, lostCount, brokenCount, bonusGold;
         float speedMul = 1f, sinceBreak, endedAt;
+        float levelSpeed = 10f;
+        int levelIndex, lossStreak, startBalls = 1, twoStarTarget;
+        bool won;
+        int[] bestStars = new int[0];
         Unity.Mathematics.Random rng;
 
         Mesh ballMesh;
         Transform paddle;
+        SpriteRenderer paddleSr;
         LineRenderer aimLine;
         Hud hud;
 
@@ -78,8 +85,9 @@ namespace KasayiKir
             BuildPaddle();
             BuildAimLine();
             BuildFrame();
-            hud = new Hud(StressTest);
-            Restart();
+            hud = new Hud(StressTest, () => StartLevel(levelIndex - 1, true), () => StartLevel(levelIndex + 1, true));
+            if (world != null) bestStars = new int[world.levels.Length];
+            StartLevel(0, true);
         }
 
         void OnDestroy()
@@ -106,21 +114,57 @@ namespace KasayiKir
             paddleY = screenTop * 0.075f;
         }
 
-        void Restart()
+        int LevelCount => world != null && world.levels != null ? world.levels.Length : 0;
+
+        void StartLevel(int index, bool resetStreak)
         {
-            grid.LoadTestVault(gridTop);
-            ballCount = 1;
+            int n = LevelCount;
+            bool gift = false;
+            float paddlePct = world != null ? world.paddleWidthPercent : 30f;
+            string label;
+
+            if (n > 0)
+            {
+                index = (index % n + n) % n;
+                if (index != levelIndex || resetStreak) lossStreak = 0;
+                levelIndex = index;
+                var lv = world.levels[index];
+                gift = lossStreak >= GiftAfterLosses;
+                if (gift) lossStreak = 0;
+                int unknown = lv.map != null ? grid.LoadFromTexture(lv.map, gridTop) : 0;
+                if (lv.map == null) grid.LoadTestVault(gridTop);
+                if (unknown > 0) Debug.LogWarning($"[KasayiKir] {lv.map.name}: {unknown} piksel tanınmayan renkte, normal tuğla sayıldı.");
+                levelSpeed = lv.ballSpeed > 0f ? lv.ballSpeed : world.defaultBallSpeed;
+                startBalls = Mathf.Clamp(lv.startBalls, 1, 20);
+                twoStarTarget = lv.twoStarBalls;
+                label = world.worldNumber + "-" + (index + 1) + (lv.boss ? " P" : "");
+            }
+            else
+            {
+                grid.LoadTestVault(gridTop);
+                levelSpeed = 10f;
+                startBalls = 1;
+                twoStarTarget = 100;
+                label = "Deneme";
+            }
+
+            if (gift) { startBalls += 3; paddlePct *= 1.5f; }
+            paddleHalf = W * paddlePct * 0.005f;
+            paddleSr.size = new Vector2(paddleHalf * 2f, PaddleH);
+
+            ballCount = startBalls;
+            for (int i = 0; i < ballCount; i++) { vel[i] = float2.zero; lost[i] = 0; }
             lostCount = brokenCount = bonusGold = 0;
             speedMul = 1f;
             sinceBreak = 0f;
-            vel[0] = float2.zero;
-            lost[0] = 0;
             paddleX = W * 0.5f;
             aiming = dragging = false;
             aimLine.enabled = false;
+            won = false;
             state = State.Aim;
+            hud.SetLevel(label);
             hud.ShowMessage(null);
-            hud.ShowHint(true);
+            hud.ShowHint(gift ? "Hediye: +3 top ve geniş raket!\nBasılı tut, nişan al, bırak" : "Basılı tut, nişan al, bırak");
         }
 
         void Update()
@@ -128,7 +172,10 @@ namespace KasayiKir
             float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
             HandleInput();
             if (state == State.Aim)
-                pos[0] = new float2(paddleX, paddleY + PaddleH * 0.5f + BallRadius + 0.01f);
+            {
+                for (int k = 0; k < ballCount; k++)
+                    pos[k] = new float2(paddleX + (k - (ballCount - 1) * 0.5f) * 0.15f, paddleY + PaddleH * 0.5f + BallRadius + 0.01f);
+            }
             else if (state == State.Play)
                 Simulate(dt);
 
@@ -142,7 +189,7 @@ namespace KasayiKir
         {
             sinceBreak += dt;
             if (sinceBreak > 10f) speedMul = Mathf.Min(1.6f, speedMul + dt * 0.06f);
-            float speed = BaseSpeed * speedMul;
+            float speed = levelSpeed * speedMul;
             int sub = math.clamp((int)math.ceil(speed * dt / (BrickGrid.CellSize * 0.45f)), 2, 4);
 
             sw.Restart();
@@ -193,7 +240,7 @@ namespace KasayiKir
             int i = ballCount++;
             pos[i] = new float2((col + 0.5f) * BrickGrid.CellSize, gridTop - (row + 0.5f) * BrickGrid.CellSize);
             float a = rng.NextFloat(-0.45f, 0.45f);
-            vel[i] = new float2(math.sin(a), math.cos(a)) * BaseSpeed * speedMul;
+            vel[i] = new float2(math.sin(a), math.cos(a)) * levelSpeed * speedMul;
             lost[i] = 0;
         }
 
@@ -201,7 +248,7 @@ namespace KasayiKir
         {
             if (state == State.End) return;
             if (state == State.Aim) Launch(new float2(0f, 1f));
-            float speed = BaseSpeed * speedMul;
+            float speed = levelSpeed * speedMul;
             for (int k = 0; k < 1000 && ballCount < MaxBalls; k++)
             {
                 int i = ballCount++;
@@ -214,10 +261,16 @@ namespace KasayiKir
 
         void Launch(float2 dir)
         {
-            vel[0] = dir * BaseSpeed;
+            // Birden çok başlangıç topu küçük bir yelpaze halinde çıkar.
+            for (int k = 0; k < ballCount; k++)
+            {
+                float a = (k - (ballCount - 1) * 0.5f) * 0.07f;
+                float c = math.cos(a), sn = math.sin(a);
+                vel[k] = new float2(dir.x * c - dir.y * sn, dir.x * sn + dir.y * c) * levelSpeed;
+            }
             aiming = false;
             aimLine.enabled = false;
-            hud.ShowHint(false);
+            hud.ShowHint(null);
             sinceBreak = 0f;
             state = State.Play;
         }
@@ -227,14 +280,29 @@ namespace KasayiKir
             state = State.End;
             dragging = false;
             endedAt = Time.time;
+            won = win;
             if (win)
             {
-                hud.ShowMessage("KASA AÇILDI!\n+" + Hud.Num(ballCount + bonusGold) + " altın\n\n<size=36>Yeniden oynamak için dokun</size>");
+                bool s2 = ballCount >= twoStarTarget;
+                bool s3 = grid.BricksLeft == 0;
+                int stars = 1 + (s2 ? 1 : 0) + (s3 ? 1 : 0);
+                if (levelIndex < bestStars.Length) bestStars[levelIndex] = Mathf.Max(bestStars[levelIndex], stars);
+                lossStreak = 0;
+                int gold = ballCount + bonusGold + stars * 10;
+                hud.ShowMessage("KASA AÇILDI!\n<color=#FFC83D>" + stars + " / 3 yıldız</color>\n+" + Hud.Num(gold) + " altın\n\n<size=32>" +
+                    "1. yıldız: kasa açıldı\n" +
+                    "2. yıldız: " + Hud.Num(ballCount) + " / " + Hud.Num(twoStarTarget) + " top" + (s2 ? "  (tamam)" : "") + "\n" +
+                    "3. yıldız: " + (s3 ? "bütün tuğlalar kırıldı" : Hud.Num(grid.BricksLeft) + " tuğla kaldı") +
+                    "\n\n" + Hud.Num(ballCount) + " top altına döndü, yıldız başına 10 altın</size>\n\n<size=36>Sonraki bölüm için dokun</size>");
             }
             else
             {
+                lossStreak++;
                 int pct = grid.GoldTotal == 0 ? 0 : Mathf.RoundToInt(100f * (grid.GoldTotal - grid.GoldLeft) / grid.GoldTotal);
-                hud.ShowMessage("Toplar bitti\nKasa %" + pct + " açıldı\n\n<size=36>Yeniden denemek için dokun</size>");
+                string gift = lossStreak >= GiftAfterLosses
+                    ? "\n<size=34><color=#FFD66B>Sonraki denemede hediye: +3 top ve geniş raket</color></size>"
+                    : "";
+                hud.ShowMessage("Toplar bitti\nKasa %" + pct + " açıldı" + gift + "\n\n<size=36>Yeniden denemek için dokun</size>");
             }
         }
 
@@ -285,7 +353,7 @@ namespace KasayiKir
                     break;
 
                 case State.End:
-                    if (down && Time.time - endedAt > 0.6f) Restart();
+                    if (down && Time.time - endedAt > 0.6f) StartLevel(won ? levelIndex + 1 : levelIndex, false);
                     break;
             }
         }
@@ -341,6 +409,7 @@ namespace KasayiKir
             go.transform.SetParent(transform, false);
             paddle = go.transform;
             var sr = go.AddComponent<SpriteRenderer>();
+            paddleSr = sr;
             var tex = ProcTex.RoundRect(128, 32, 15f);
             sr.sprite = Sprite.Create(tex, new Rect(0, 0, 128, 32), new Vector2(0.5f, 0.5f), 128f, 0,
                 SpriteMeshType.FullRect, new Vector4(16, 0, 16, 0));
@@ -348,7 +417,7 @@ namespace KasayiKir
             sr.sharedMaterial = new Material(unlitMaterial);
             sr.color = new Color32(234, 241, 255, 255);
             sr.sortingOrder = 5;
-            paddleHalf = W * PaddleWidthFrac * 0.5f;
+            paddleHalf = W * 0.15f;
             sr.size = new Vector2(paddleHalf * 2f, PaddleH);
             paddleX = W * 0.5f;
         }
