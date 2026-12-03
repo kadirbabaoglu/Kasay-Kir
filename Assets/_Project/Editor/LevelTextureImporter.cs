@@ -19,11 +19,11 @@ namespace KasayiKir.EditorTools
         {
             foreach (var p in imported)
             {
-                if (p.StartsWith(Root + "World01/") && p.EndsWith("levels.json"))
+                if (p.StartsWith(Root + "World") && p.EndsWith("levels.json"))
                 {
                     EditorApplication.delayCall += () =>
                     {
-                        if (!EditorApplication.isPlayingOrWillChangePlaymode) KasayiKirWorldBuilder.BuildWorld01();
+                        if (!EditorApplication.isPlayingOrWillChangePlaymode) KasayiKirWorldBuilder.BuildAll();
                     };
                     return;
                 }

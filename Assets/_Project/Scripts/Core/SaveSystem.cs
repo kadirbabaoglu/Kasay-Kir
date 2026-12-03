@@ -20,6 +20,7 @@ namespace KasayiKir
         public string[] achievements = new string[0];
         public int adCounter;
         public bool music = true, sfx = true, haptics = true, devStats = true;
+        public int seenBricks;               // ipucu gösterilmiş tuğla türleri (bit = tür)
         public string language = "";
     }
 

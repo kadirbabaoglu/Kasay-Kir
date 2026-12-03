@@ -129,11 +129,12 @@ Oyun 5 dünya × 30 bölüm = 150 bölümle çıkar; 6.–10. dünyalar aylık g
 | Patlayan | #FF4D4D |
 | Çoğaltan | #A855F7 |
 | Anahtar | #2DD4BF |
+| Kilitli kapı | #0F766E |
 | Buz | #BDE7FF |
 | Tampon | #FF7AD9 |
 | Elmas | #34D399 |
 
-Her dünyanın klasöründe (`Assets/_Project/Levels/WorldNN`) PNG'lerin yanında bir `levels.json` durur: başlangıç top sayısı, 2. yıldız hedefi, top hızı ve patron bilgisi. Unity menüsündeki **Kasayı Kır → 1. dünyayı PNG'lerden kur** bunlardan dünya dosyasını kurar. 1. dünyanın 30 bölümü `Tools/gen_world01.py` ile üretilir; her bölümde bütün tuğlalara ulaşılabildiği kontrol edilir.
+Her dünyanın klasöründe (`Assets/_Project/Levels/WorldNN`) PNG'lerin yanında bir `levels.json` durur: başlangıç top sayısı, 2. yıldız hedefi, top hızı ve patron bilgisi. Unity menüsündeki **Kasayı Kır → Dünyaları PNG'lerden kur** bunlardan dünya dosyalarını kurar (levels.json değişince kendiliğinden de kurulur). levels.json'da dünyanın adı ve raket genişliği de durur. 1. dünyanın 30 bölümü `Tools/gen_world01.py`, 2.–5. dünyaların 120 bölümü `Tools/gen_worlds.py` (şablonlar `Tools/levelgen.py`) ile üretilir; her bölümde bütün tuğlalara ulaşılabildiği (anahtar kapılar kapalıyken, diğerleri kapılar açıkken) kontrol edilir ve toplam vuruş dünyanın sınırında tutulur.
 
 **Zorluk nasıl artar** (bölüm ilerledikçe):
 
@@ -145,7 +146,7 @@ Her dünyanın klasöründe (`Assets/_Project/Levels/WorldNN`) PNG'lerin yanınd
 
 **Ritim:** Her 10. bölüm bir "patron kasası"dır: dünyasının en büyük ve en karışık kasası (her dünyanın en karmaşık yapısı; 10. dünyada 3.000 vuruşa kadar).
 
-**Bölüm tarzı:** Tuğla kütlesi ekranın üstünden yaklaşık dörtte üçüne kadar iner, altta toplar için boş alan kalır. Çoğu bölümde kütlenin altı boydan boya çelik bir duvarla kapalıdır ve içeri bir ya da birkaç dar tünelden girilir. Zorluğu tuğla kütlesinin içine çizilen çelik yapılar verir: T tüneller, spiraller, labirentler, zikzak koridorlar, odalar, taraklar, çapraz saptırıcılar ve temaya uygun şekiller (banka binası, asma kilit, sikkeler). Altın kasa bu yapıların en derin yerinde durur. Zor bir bölümün ardından kolay bir "ödül bölümü" gelir; bunda tuğlaların çoğu elmastır.
+**Bölüm tarzı:** Tuğla kütlesi ekranın üstünden yaklaşık dörtte üçüne kadar iner, altta toplar için boş alan kalır. Çoğu bölümde kütlenin altı boydan boya çelik bir duvarla kapalıdır ve içeri bir ya da birkaç dar tünelden girilir. Zorluğu tuğla kütlesinin içine çizilen çelik yapılar verir: T tüneller, spiraller, labirentler, zikzak koridorlar, odalar, taraklar, çapraz saptırıcılar ve temaya uygun şekiller (banka binası, asma kilit, sikkeler). Altın kasa bu yapıların en derin yerinde durur. Zor bir bölümün ardından kolay bir "ödül bölümü" gelir (her dünyada 11. ve 21. bölüm): duvarı az, içinde 3×3'lük yığınlar halinde 150 elmas vardır ve normal bir bölümün yaklaşık 3 katı altın verir (hesap: Ekonomi bölümü).
 
 **Yıldızlar:**
 
@@ -167,6 +168,8 @@ Tek para birimi altındır; gelir reklamdan gelir ve reklamlar az tutulur (Kadir
 - Yıldız başına 10 altın.
 - Elmas tuğlalar (5'er altın).
 - Günlük ödül, günlük görevler ve başarımlar.
+
+**Bölüm başına altın (hesap, 2.–5. dünya ortalaması):** Kasa açılırken ekranda ortalama 2. yıldız hedefi kadar top (≈160) kaldığı, tuğlaların ≈%75'inin kırıldığı ve 2 yıldız alındığı varsayılır. Normal bölüm: 160 top + 20 yıldız altını + 21 elmas × 0,75 × 5 ≈ 78 → **≈260 altın**. Ödül bölümü 150 elmasla: 150 top + 25 + 150 × 0,75 × 5 ≈ 560 → **≈740 altın (≈2,8 kat)**. İlk taslakta ödül bölümünde ≈900 elmas vardı: ≈3.550 altın, normalin ≈14 katı; 8 ödül bölümü 2.–5. dünyaların bütün bölüm altınının %46'sını veriyor ve tek bölümle bir gücün bütün yükseltmeleri (3.650) neredeyse alınabiliyordu. Bu yüzden 150'ye indirildi: ödül bölümü bir orta yükseltme (600–1.000) kadar kazandırır.
 
 **Mağaza** (öneri fiyatlar, oynayarak dengelenecek):
 

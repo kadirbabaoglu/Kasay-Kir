@@ -37,33 +37,100 @@ namespace KasayiKir
             return t;
         }
 
-        // 96x32: [0-31] tuğla, [32-63] düz duvar, [64-95] çizgili altın.
+        // 512x32 tuğla atlası, 16 kare (32x32). Gri tonlu çizilir, renk köşe rengiyle verilir.
+        //  0 normal, 1 duvar, 2 çizgili altın, 3-7 sert (1-5), 8 patlayan, 9 çoğaltan (x2),
+        //  10 anahtar, 11 kilitli kapı, 12 elmas, 13 buz, 14 çatlak buz, 15 boş.
         public static Texture2D BrickAtlas()
         {
-            const int W = 96, H = 32;
-            var t = New(W, H);
-            var px = new Color32[W * H];
-            for (int y = 0; y < H; y++)
-            for (int x = 0; x < W; x++)
-            {
-                float fx = x + 0.5f, fy = y + 0.5f;
-                Color32 col;
-                if (x >= 32 && x < 64) col = new Color32(235, 235, 235, 255);
-                else
-                {
-                    int ox = x < 32 ? 0 : 64;
-                    float a = RoundAlpha(fx - ox, fy, 1f, 1f, 31f, 31f, 5f);
-                    float shade = fy > 25f ? 1f : (fy < 7f ? 0.72f : 0.88f);
-                    if (ox == 64 && ((x - ox + y) / 4) % 2 == 0 && shade < 1f) shade += 0.1f;
-                    byte v = (byte)(shade * 255f);
-                    col = new Color32(v, v, v, (byte)(a * 255f));
-                }
-                px[y * W + x] = col;
-            }
+            const int S = 32, N = 16, W = S * N;
+            var t = New(W, S);
+            var px = new Color32[W * S];
+            for (int slot = 0; slot < N; slot++)
+            for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+                px[y * W + slot * S + x] = Tile(slot, x, y);
             t.SetPixels32(px);
             t.Apply(false, true);
             return t;
         }
+
+        static Color32 Gray(float v, float a) => new Color32((byte)(Mathf.Clamp01(v) * 255f), (byte)(Mathf.Clamp01(v) * 255f), (byte)(Mathf.Clamp01(v) * 255f), (byte)(Mathf.Clamp01(a) * 255f));
+
+        static Color32 Tile(int slot, int x, int y)
+        {
+            float fx = x + 0.5f, fy = y + 0.5f;
+            float a = RoundAlpha(fx, fy, 1f, 1f, 31f, 31f, 5f);
+            float shade = fy > 25f ? 1f : (fy < 7f ? 0.72f : 0.88f);
+            switch (slot)
+            {
+                case 1: return Gray(0.92f, 1f);
+                case 2:
+                    if (((x + y) / 4) % 2 == 0 && shade < 1f) shade += 0.1f;
+                    return Gray(shade, a);
+                case 3: case 4: case 5: case 6: case 7:
+                    return Gray(GlyphAt(DigitGlyph(slot - 2), x, y, 3) ? 0.2f : shade, a);
+                case 8:
+                {
+                    // bomba + fitil + kıvılcım
+                    float d = Mathf.Sqrt((fx - 14f) * (fx - 14f) + (fy - 13f) * (fy - 13f));
+                    if (d < 7.5f) return Gray(d < 3f && fx < 13f && fy > 14f ? 0.55f : 0.22f, a);
+                    if (Mathf.Abs((fx - 19f) - (fy - 19f)) < 1.4f && fx > 18f && fx < 24f) return Gray(0.3f, a);
+                    if (Mathf.Sqrt((fx - 25.5f) * (fx - 25.5f) + (fy - 25.5f) * (fy - 25.5f)) < 2.6f) return Gray(1f, a);
+                    return Gray(shade, a);
+                }
+                case 9:
+                    return Gray(GlyphAt(GX, x + 6, y, 2) || GlyphAt(G2, x - 6, y, 2) ? 0.98f : shade * 0.85f, a);
+                case 10:
+                {
+                    // anahtar: halka + sap + diş
+                    float d = Mathf.Sqrt((fx - 10f) * (fx - 10f) + (fy - 16f) * (fy - 16f));
+                    bool k = (d < 5.5f && d > 2.5f) || (fx > 14f && fx < 27f && fy > 14.5f && fy < 18f) ||
+                             (fx > 21f && fx < 23.5f && fy > 10.5f && fy < 15f) || (fx > 25f && fx < 27f && fy > 11.5f && fy < 15f);
+                    return Gray(k ? 0.18f : shade, a);
+                }
+                case 11:
+                {
+                    bool edge = x < 3 || x > 28 || y < 3 || y > 28;
+                    bool bar = (x >= 8 && x <= 10) || (x >= 15 && x <= 17) || (x >= 22 && x <= 24);
+                    return Gray(edge ? 0.55f : bar ? 0.6f : 1f, 1f);
+                }
+                case 12:
+                {
+                    // elmas: üstte düz, altta sivri
+                    bool inGem = fy <= 22f && fy >= 4f && Mathf.Abs(fx - 16f) <= (fy >= 16f ? 13f - (fy - 16f) * 0.5f : (fy - 4f) * 13f / 12f);
+                    if (!inGem) return Gray(0f, 0f);
+                    bool topBand = fy > 16f;
+                    bool facet = !topBand && Mathf.Abs(fx - 16f) < (fy - 4f) * 0.45f;
+                    return Gray(topBand ? 1f : facet ? 0.92f : 0.74f, 1f);
+                }
+                case 13: case 14:
+                {
+                    float v = 0.95f + (fy > 24f ? 0.05f : 0f);
+                    if (Mathf.Abs((fx - fy) - 6f) < 1.2f || Mathf.Abs((fx - fy) + 8f) < 0.8f) v = 1f;
+                    if (slot == 14)
+                    {
+                        // çatlak: kırık bir çizgi
+                        float cy = 16f + (fx < 10f ? (fx - 10f) * 0.6f : fx < 20f ? (fx - 10f) * -0.5f : -5f + (fx - 20f) * 0.7f);
+                        if (Mathf.Abs(fy - cy) < 1.1f) v = 0.35f;
+                    }
+                    return Gray(v * 0.92f, a);
+                }
+                default:
+                    return Gray(shade, a);
+            }
+        }
+
+        // 5x7 harf dokusunda (x,y) noktası dolu mu? Harf karenin ortasına yerleşir.
+        static bool GlyphAt(string[] gl, int x, int y, int scale)
+        {
+            int w = 5 * scale, h = 7 * scale;
+            int ox = (32 - w) / 2, oy = (32 - h) / 2;
+            int gx = (x - ox) / scale, gy = 6 - (y - oy) / scale;
+            if (x < ox || y < oy || gx < 0 || gx > 4 || gy < 0 || gy > 6) return false;
+            return gl[gy][gx] == '#';
+        }
+
+        static string[] DigitGlyph(int d) => d == 1 ? G1 : d == 2 ? G2 : d == 3 ? G3 : d == 4 ? G4 : G5;
 
         public static Texture2D RoundRect(int w, int h, float rad)
         {
@@ -85,6 +152,15 @@ namespace KasayiKir
         static readonly string[] G3 = { "####.", "....#", "....#", ".###.", "....#", "....#", "####." };
         static readonly string[] G1 = { "..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###." };
         static readonly string[] GX = { ".....", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "....." };
+        static readonly string[] G0 = { ".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###." };
+        static readonly string[] G2 = { ".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####" };
+        static readonly string[] G4 = { "...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#." };
+        static readonly string[] G5 = { "#####", "#....", "####.", "....#", "....#", "#...#", ".###." };
+        static readonly string[] GLt = { "...#.", "..#..", ".#...", "#....", ".#...", "..#..", "...#." };
+        static readonly string[] GGt = { ".#...", "..#..", "...#.", "....#", "...#.", "..#..", ".#..." };
+        static readonly string[] GFire = { "..#..", ".##..", ".###.", "####.", "#####", "#####", ".###." };
+        static readonly string[] GShield = { "#####", "#####", "#####", "#####", ".###.", ".###.", "..#.." };
+        static readonly string[] GSlow = { "#####", "#...#", ".#.#.", "..#..", ".###.", "#####", "#####" };
 
         // Kapsül: daire + koyu yazı ("+3" ya da "x3"). Renk SpriteRenderer.color ile verilir.
         public static Texture2D Capsule(string text)
@@ -124,7 +200,25 @@ namespace KasayiKir
             t.Apply(false, true);
             return t;
         }
-            static string[] Glyph(char ch) => ch == '+' ? GPlus : ch == '3' ? G3 : ch == '1' ? G1 : GX;
+        static string[] Glyph(char ch)
+        {
+            switch (ch)
+            {
+                case '+': return GPlus;
+                case '0': return G0;
+                case '1': return G1;
+                case '2': return G2;
+                case '3': return G3;
+                case '4': return G4;
+                case '5': return G5;
+                case '<': return GLt;
+                case '>': return GGt;
+                case 'F': return GFire;
+                case 'S': return GShield;
+                case 'H': return GSlow;
+                default: return GX;
+            }
+        }
 
         // "+1" yazısı: beyaz harf, koyu kenar. Renk SpriteRenderer.color ile.
         public static Texture2D FloatText(string text)

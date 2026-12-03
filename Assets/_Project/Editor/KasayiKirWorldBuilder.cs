@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -8,38 +9,60 @@ using UnityEngine.SceneManagement;
 
 namespace KasayiKir.EditorTools
 {
-    // Levels/WorldNN klasöründeki PNG'lerden ve levels.json'dan WorldConfig dosyasını kurar,
-    // 1. dünyayı Oyun sahnesine bağlar.
+    // Levels/WorldNN klasörlerindeki PNG'lerden ve levels.json'dan WorldConfig dosyalarını kurar,
+    // hepsini sırayla Oyun sahnesindeki GameController'a bağlar.
     [InitializeOnLoad]
     static class KasayiKirWorldBuilder
     {
-        const string Marker = "UserSettings/KasayiKirWorld01.done";
+        const string Marker = "UserSettings/KasayiKirWorlds2.done";
         const string LogPath = "Logs/KasayiKirSetup.log";
         const string ScenePath = "Assets/_Project/Scenes/Oyun.unity";
+        static readonly string[] Names =
+        {
+            "Banka kasası", "Korsan sandığı", "Firavun mezarı", "Ejderha ini", "Ninja dojosu",
+            "Buz kalesi", "Şeker fabrikası", "Langirt salonu", "Robot laboratuvarı", "Altın şehir"
+        };
 
         [Serializable] class Meta { public string file; public int startBalls = 1; public int twoStarBalls = 30; public float speed; public bool boss; }
-        [Serializable] class MetaList { public Meta[] levels; }
+        [Serializable] class MetaList { public string name; public float paddle; public Meta[] levels; }
 
         static KasayiKirWorldBuilder()
         {
             if (File.Exists(Marker)) return;
             EditorApplication.delayCall += () =>
             {
-                if (!EditorApplication.isPlayingOrWillChangePlaymode) BuildWorld01();
+                if (!EditorApplication.isPlayingOrWillChangePlaymode) BuildAll();
             };
         }
 
-        [MenuItem("Kasayı Kır/1. dünyayı PNG'lerden kur")]
-        internal static void BuildWorld01() => Build(1, "Banka kasası");
+        [MenuItem("Kasayı Kır/Dünyaları PNG'lerden kur")]
+        internal static void BuildAll()
+        {
+            var built = new List<WorldConfig>();
+            for (int n = 1; n <= 10; n++)
+            {
+                if (!File.Exists($"Assets/_Project/Levels/World{n:00}/levels.json")) continue;
+                var w = Build(n);
+                if (w != null) built.Add(w);
+            }
+            if (built.Count == 0) { Log("HATA: hiç dünya bulunamadı."); return; }
+            AttachToScene(built.ToArray());
+            Directory.CreateDirectory("UserSettings");
+            File.WriteAllText(Marker, DateTime.Now.ToString("s"));
+            Log($"{DateTime.Now:HH:mm:ss} dünyalar kuruldu: " + string.Join(", ", built.Select(w => $"{w.worldNumber} ({w.levels.Length})")));
+        }
 
-        static void Build(int number, string name)
+        // Eski menü adı: levels.json değişince içe aktarıcı bunu çağırır.
+        internal static void BuildWorld01() => BuildAll();
+
+        static WorldConfig Build(int number)
         {
             string folder = $"Assets/_Project/Levels/World{number:00}";
             string assetPath = $"Assets/_Project/Data/World{number:00}.asset";
             try
             {
                 var json = AssetDatabase.LoadAssetAtPath<TextAsset>(folder + "/levels.json");
-                if (json == null) { Log($"HATA: {folder}/levels.json yok."); return; }
+                if (json == null) { Log($"HATA: {folder}/levels.json içe aktarılmamış."); return null; }
                 var meta = JsonUtility.FromJson<MetaList>(json.text);
 
                 var world = AssetDatabase.LoadAssetAtPath<WorldConfig>(assetPath);
@@ -49,9 +72,10 @@ namespace KasayiKir.EditorTools
                     AssetDatabase.CreateAsset(world, assetPath);
                 }
                 world.worldNumber = number;
-                world.worldName = name;
+                world.worldName = !string.IsNullOrEmpty(meta.name) ? meta.name : Names[number - 1];
+                world.paddleWidthPercent = meta.paddle > 0f ? meta.paddle : 30f;
 
-                var list = new System.Collections.Generic.List<LevelEntry>();
+                var list = new List<LevelEntry>();
                 foreach (var m in meta.levels)
                 {
                     string path = folder + "/" + m.file;
@@ -64,26 +88,24 @@ namespace KasayiKir.EditorTools
                 world.levels = list.ToArray();
                 EditorUtility.SetDirty(world);
                 AssetDatabase.SaveAssets();
-
-                if (number == 1) AttachToScene(world);
-                Directory.CreateDirectory("UserSettings");
-                if (number == 1) File.WriteAllText(Marker, DateTime.Now.ToString("s"));
-                Log($"{number}. dünya kuruldu: {world.levels.Length} bölüm.");
+                return world;
             }
             catch (Exception e)
             {
-                Log("HATA (dünya): " + e);
+                Log("HATA (dünya " + number + "): " + e);
+                return null;
             }
         }
 
-        static void AttachToScene(WorldConfig world)
+        static void AttachToScene(WorldConfig[] worlds)
         {
             var scene = SceneManager.GetSceneByPath(ScenePath);
             bool wasOpen = scene.IsValid() && scene.isLoaded;
             if (!wasOpen) scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
             var gc = scene.GetRootGameObjects().Select(g => g.GetComponentInChildren<GameController>()).FirstOrDefault(c => c != null);
             if (gc == null) { Log("HATA: Oyun sahnesinde GameController yok."); return; }
-            gc.world = world;
+            gc.worlds = worlds;
+            gc.world = worlds[0];
             EditorUtility.SetDirty(gc);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);

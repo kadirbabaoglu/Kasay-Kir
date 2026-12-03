@@ -7,6 +7,7 @@ namespace KasayiKir
 {
     // Bir karede bütün topları ilerletir. Izgara yalnız okunur; çarpılan hücreler Hits'e yazılır,
     // kırma işi ana iş parçacığında yapılır. Her top 2-4 küçük adımda ilerler, tuğladan kaçmaz.
+    // Çoğaltan hücre katı değildir: içinden geçen top Splits'e yazılır (bölünme ana iş parçacığında).
     [BurstCompile]
     public struct BallStepJob : IJobParallelFor
     {
@@ -15,11 +16,18 @@ namespace KasayiKir
         public NativeArray<byte> Lost;
         [ReadOnly] public NativeArray<byte> Cells;
         public NativeQueue<int>.ParallelWriter Hits;
+        public NativeQueue<int2>.ParallelWriter Splits;
+        public NativeArray<float> Cool;   // çoğaltandan yeni geçen top bir süre tekrar bölünmez
 
         public float Dt, Speed, Radius, Cell, GridTop, Width, CeilingY;
         public float PaddleX, PaddleTop, PaddleHalf, LoseY, MaxBounce;
         public float ShieldY;   // kalkan kapalıyken ekranın çok altında
         public int Cols, Rows, Substeps;
+
+        const byte MultiplierCell = 6;
+        const float SplitCooldown = 0.35f;
+
+        bool Solid(int c) => c >= 0 && Cells[c] != 0 && Cells[c] != MultiplierCell;
 
         int CellAt(float x, float y)
         {
@@ -34,13 +42,14 @@ namespace KasayiKir
             float2 p = Pos[i];
             float2 v = math.normalizesafe(Vel[i], new float2(0f, 1f)) * Speed;
             float h = Dt / Substeps;
+            float cool = Cool[i];
 
             for (int s = 0; s < Substeps; s++)
             {
                 // Yatay
                 float nx = p.x + v.x * h;
                 int c = CellAt(nx + math.sign(v.x) * Radius, p.y);
-                if (c >= 0 && Cells[c] != 0) { v.x = -v.x; Hits.Enqueue(c); }
+                if (Solid(c)) { v.x = -v.x; Hits.Enqueue(c); }
                 else p.x = nx;
                 if (p.x < Radius) { p.x = Radius; v.x = math.abs(v.x); }
                 else if (p.x > Width - Radius) { p.x = Width - Radius; v.x = -math.abs(v.x); }
@@ -48,7 +57,7 @@ namespace KasayiKir
                 // Dikey
                 float ny = p.y + v.y * h;
                 c = CellAt(p.x, ny + math.sign(v.y) * Radius);
-                if (c >= 0 && Cells[c] != 0) { v.y = -v.y; Hits.Enqueue(c); }
+                if (Solid(c)) { v.y = -v.y; Hits.Enqueue(c); }
                 else if (v.y < 0f && p.y - Radius >= PaddleTop && ny - Radius < PaddleTop &&
                          math.abs(p.x - PaddleX) <= PaddleHalf + Radius)
                 {
@@ -67,7 +76,15 @@ namespace KasayiKir
 
                 if (p.y > CeilingY - Radius) { p.y = CeilingY - Radius; v.y = -math.abs(v.y); }
                 if (p.y < LoseY) { Lost[i] = 1; break; }
+
+                if (cool > 0f) cool -= h;
+                else
+                {
+                    int mc = CellAt(p.x, p.y);
+                    if (mc >= 0 && Cells[mc] == MultiplierCell) { Splits.Enqueue(new int2(mc, i)); cool = SplitCooldown; }
+                }
             }
+            Cool[i] = cool;
 
             // Yatay sekip duran top olmasın.
             float minVy = Speed * 0.2f;

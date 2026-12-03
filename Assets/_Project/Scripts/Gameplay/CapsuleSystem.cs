@@ -6,7 +6,8 @@ namespace KasayiKir
     // Kırılan tuğladan düşen kapsüller. Raketle yakalanınca etkisi GameController'da uygulanır.
     public sealed class CapsuleSystem
     {
-        public enum Kind { Plus3, Times3 }
+        // +3 ve x3 her dünyada; diğer güçler 2. dünyadan itibaren düşer.
+        public enum Kind { Plus3, Times3, Multi, Wide, Fire, Shield, Slow }
 
         struct Cap
         {
@@ -23,9 +24,18 @@ namespace KasayiKir
         readonly Stack<SpriteRenderer> pool = new Stack<SpriteRenderer>();
         readonly Transform parent;
         readonly Material mat;
-        readonly Sprite plus3, times3;
-        static readonly Color32 Cyan = new Color32(76, 195, 255, 255);
-        static readonly Color32 Green = new Color32(124, 227, 155, 255);
+        static readonly string[] Labels = { "+3", "x3", "20", "<>", "F", "S", "H" };
+        static readonly Color32[] Colors =
+        {
+            new Color32(76, 195, 255, 255),   // +3 mavi
+            new Color32(124, 227, 155, 255),  // x3 yeşil
+            new Color32(255, 223, 94, 255),   // çoklu atış sarı
+            new Color32(186, 160, 255, 255),  // geniş raket lila
+            new Color32(255, 140, 60, 255),   // ateş topu turuncu
+            new Color32(45, 212, 191, 255),   // kalkan turkuaz
+            new Color32(255, 122, 217, 255),  // yavaş zaman pembe
+        };
+        readonly Sprite[] sprites;
 
         public int ActiveCount => active.Count;
 
@@ -33,20 +43,20 @@ namespace KasayiKir
         {
             this.parent = parent;
             this.mat = mat;
-            plus3 = MakeSprite(ProcTex.Capsule("+3"));
-            times3 = MakeSprite(ProcTex.Capsule("x3"));
+            sprites = new Sprite[Labels.Length];
+            for (int i = 0; i < Labels.Length; i++) sprites[i] = MakeSprite(ProcTex.Capsule(Labels[i]));
         }
 
         static Sprite MakeSprite(Texture2D t) =>
-            Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), t.width / (Radius * 2f));
+            Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), t.width / (Radius * 2f), 0, SpriteMeshType.FullRect);
 
         public void Spawn(Vector2 p, Kind k)
         {
             if (active.Count >= MaxActive) return;
             var sr = pool.Count > 0 ? pool.Pop() : NewRenderer();
             sr.gameObject.SetActive(true);
-            sr.sprite = k == Kind.Plus3 ? plus3 : times3;
-            sr.color = k == Kind.Plus3 ? Cyan : Green;
+            sr.sprite = sprites[(int)k];
+            sr.color = Colors[(int)k];
             sr.transform.position = p;
             active.Add(new Cap { kind = k, pos = p, sr = sr });
         }

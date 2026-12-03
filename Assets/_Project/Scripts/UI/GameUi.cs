@@ -30,11 +30,11 @@ namespace KasayiKir
         int mapWorld = 1;
 
         UnityEngine.UI.Text menuCoins, mapCoins, menuPlaySub;
-        UnityEngine.UI.Text topT, lostT, leftT, goldT, perfT, hintT, levelT;
+        UnityEngine.UI.Text topT, lostT, leftT, goldT, perfT, hintT, levelT, powersT;
         RectTransform goldFill;
         GameObject devGroup;
         readonly List<RectTransform> hudButtons = new List<RectTransform>();
-        string goldOverride, hintText, levelLabel = "";
+        string goldOverride, hintText, levelLabel = "", powersText = "";
         float acc;
         int frames;
 
@@ -181,7 +181,7 @@ namespace KasayiKir
 
             int openWorlds = 1;
             while (openWorlds < 10 && SaveSystem.TotalStars(openWorlds) >= 45) openWorlds++;
-            Tile(c, "Dunyalar", Loc.T("worlds"), Loc.F("worldsSub", openWorlds), Cyan, -220, 1150, () => ShowMap(gc.WorldNumber));
+            Tile(c, "Dunyalar", Loc.T("worlds"), Loc.F("worldsSub", openWorlds), Cyan, -220, 1150, () => { gc.ContinueTarget(out int w, out _); ShowMap(w); });
             Tile(c, "Magaza", Loc.T("shop"), Loc.T("soon"), Gold, 220, 1150, () => Toast(Loc.T("soon")));
             Tile(c, "Gorevler", Loc.T("tasks"), Loc.T("soon"), Green, -220, 1360, () => Toast(Loc.T("soon")));
             Tile(c, "Gunluk", Loc.T("daily"), Loc.T("soon"), Coral, 220, 1360, () => Toast(Loc.T("soon")));
@@ -235,9 +235,13 @@ namespace KasayiKir
             fill.rectTransform.offsetMin = Vector2.zero;
             fill.rectTransform.offsetMax = Vector2.zero;
 
-            bool hasData = mapWorld == gc.WorldNumber && gc.LevelCount > 0;
-            bool unlocked = mapWorld == 1 || SaveSystem.TotalStars(mapWorld - 1) >= 45;
-            if (hasData && unlocked) BuildNodes(m);
+            bool hasData = gc.HasWorld(mapWorld);
+            bool unlocked = gc.IsWorldUnlocked(mapWorld);
+            if (hasData && unlocked)
+            {
+                gc.SelectWorld(mapWorld);
+                BuildNodes(m);
+            }
             else
             {
                 var msg = Txt(m, "Kilit", unlocked ? Loc.T("worldSoon") : Loc.F("worldLocked", 45), 48, Muted);
@@ -267,7 +271,6 @@ namespace KasayiKir
         void BuildNodes(RectTransform m)
         {
             int n = Mathf.Min(30, gc.LevelCount);
-            int unlocked = SaveSystem.Data.unlockedLevel;
             int baseIdx = (mapWorld - 1) * 30;
             var centers = new Vector2[n];
             // Bölümler alttan yukarı yılan gibi dizilir; aralık ekran boyuna göre ayarlanır.
@@ -284,7 +287,7 @@ namespace KasayiKir
             for (int i = 0; i + 1 < n; i++)
             {
                 Vector2 a = centers[i], b = centers[i + 1];
-                bool done = baseIdx + i + 1 <= unlocked;
+                bool done = SaveSystem.Data.stars[baseIdx + i] > 0;
                 var seg = Img(m, "Yol" + i, done ? new Color32(255, 200, 61, 170) : new Color32(255, 255, 255, 40), Solid);
                 var rt = seg.rectTransform;
                 rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
@@ -298,7 +301,7 @@ namespace KasayiKir
                 int idx = baseIdx + i;
                 bool boss = gc.IsBoss(i);
                 int s = SaveSystem.Data.stars[idx];
-                bool open = idx <= unlocked;
+                bool open = gc.IsLevelOpen(mapWorld, i);
                 bool current = open && s == 0;
                 float size = boss ? nodeSize * 1.2f : nodeSize;
                 Color bg = !open ? (Color)new Color32(28, 36, 72, 255) : current ? (Color)White : (Color)Gold;
@@ -345,7 +348,7 @@ namespace KasayiKir
             if (mapScreen != null) mapScreen.SetActive(false);
             hudScreen.SetActive(false);
             menuScreen.SetActive(true);
-            menuPlaySub.text = Loc.F("levelN", gc.LevelLabel(gc.NextLevelIndex));
+            menuPlaySub.text = Loc.F("levelN", gc.ContinueLabel());
             screen = View.Menu;
             RefreshCoins();
             gc.OnScreenChanged(false);
@@ -646,7 +649,10 @@ namespace KasayiKir
             Place((RectTransform)stress.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24, -275), new Vector2(210, 90));
             hudButtons.Add((RectTransform)stress.transform);
 
-            hintT = Txt(h, "Ipucu", "", 40, new Color32(200, 209, 244, 255));
+            powersT = Txt(h, "Gucler", powersText, 34, GoldText);
+            Place(powersT.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 30), new Vector2(1000, 56));
+
+            hintT = Txt(h, "Ipucu", "", 36, new Color32(200, 209, 244, 255));
             Place(hintT.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0, 330), new Vector2(1000, 130));
             hintT.gameObject.SetActive(false);
             if (hintText != null) ShowHint(hintText);
@@ -685,6 +691,12 @@ namespace KasayiKir
             if (hintT == null) return;
             hintT.gameObject.SetActive(text != null);
             if (text != null) hintT.text = text;
+        }
+
+        public void SetPowers(string text)
+        {
+            powersText = text ?? "";
+            if (powersT != null) powersT.text = powersText;
         }
 
         public void SetGoldOverride(string text)

@@ -1,0 +1,216 @@
+{
+ "name": "Ninja dojosu",
+ "paddle": 26,
+ "levels": [
+  {
+   "file": "Bolum_05_01.png",
+   "startBalls": 1,
+   "twoStarBalls": 150,
+   "speed": 10.2,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_02.png",
+   "startBalls": 1,
+   "twoStarBalls": 150,
+   "speed": 10.25,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_03.png",
+   "startBalls": 1,
+   "twoStarBalls": 135,
+   "speed": 10.3,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_04.png",
+   "startBalls": 1,
+   "twoStarBalls": 145,
+   "speed": 10.36,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_05.png",
+   "startBalls": 1,
+   "twoStarBalls": 140,
+   "speed": 10.41,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_06.png",
+   "startBalls": 1,
+   "twoStarBalls": 150,
+   "speed": 10.46,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_07.png",
+   "startBalls": 1,
+   "twoStarBalls": 160,
+   "speed": 10.51,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_08.png",
+   "startBalls": 1,
+   "twoStarBalls": 200,
+   "speed": 10.56,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_09.png",
+   "startBalls": 1,
+   "twoStarBalls": 140,
+   "speed": 10.61,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_10.png",
+   "startBalls": 1,
+   "twoStarBalls": 155,
+   "speed": 10.97,
+   "boss": true
+  },
+  {
+   "file": "Bolum_05_11.png",
+   "startBalls": 1,
+   "twoStarBalls": 145,
+   "speed": 10.72,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_12.png",
+   "startBalls": 1,
+   "twoStarBalls": 210,
+   "speed": 10.77,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_13.png",
+   "startBalls": 3,
+   "twoStarBalls": 130,
+   "speed": 10.82,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_14.png",
+   "startBalls": 1,
+   "twoStarBalls": 150,
+   "speed": 10.87,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_15.png",
+   "startBalls": 1,
+   "twoStarBalls": 140,
+   "speed": 10.92,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_16.png",
+   "startBalls": 1,
+   "twoStarBalls": 205,
+   "speed": 10.98,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_17.png",
+   "startBalls": 1,
+   "twoStarBalls": 140,
+   "speed": 11.03,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_18.png",
+   "startBalls": 1,
+   "twoStarBalls": 140,
+   "speed": 11.08,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_19.png",
+   "startBalls": 1,
+   "twoStarBalls": 155,
+   "speed": 11.13,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_20.png",
+   "startBalls": 1,
+   "twoStarBalls": 215,
+   "speed": 11.48,
+   "boss": true
+  },
+  {
+   "file": "Bolum_05_21.png",
+   "startBalls": 1,
+   "twoStarBalls": 140,
+   "speed": 11.23,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_22.png",
+   "startBalls": 1,
+   "twoStarBalls": 180,
+   "speed": 11.29,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_23.png",
+   "startBalls": 1,
+   "twoStarBalls": 155,
+   "speed": 11.34,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_24.png",
+   "startBalls": 3,
+   "twoStarBalls": 140,
+   "speed": 11.39,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_25.png",
+   "startBalls": 1,
+   "twoStarBalls": 165,
+   "speed": 11.44,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_26.png",
+   "startBalls": 1,
+   "twoStarBalls": 205,
+   "speed": 11.49,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_27.png",
+   "startBalls": 1,
+   "twoStarBalls": 145,
+   "speed": 11.54,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_28.png",
+   "startBalls": 1,
+   "twoStarBalls": 170,
+   "speed": 11.6,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_29.png",
+   "startBalls": 1,
+   "twoStarBalls": 170,
+   "speed": 11.65,
+   "boss": false
+  },
+  {
+   "file": "Bolum_05_30.png",
+   "startBalls": 1,
+   "twoStarBalls": 190,
+   "speed": 12.0,
+   "boss": true
+  }
+ ]
+}

@@ -10,14 +10,17 @@ namespace KasayiKir
     // Oyun çekirdeği: raket, nişan, toplar, tuğla ızgarası, +1 top kuralı, kayıp, sayaçlar,
     // PNG'den bölüm, kazanma/kaybetme, yıldızlar, uyarlanan zorluk, kapsüller, his
     // (parçacık, iz, +1 yazısı, ağır çekimle kasa açılışı, ses, müzik, titreşim),
-    // hazırlık güçleri, duraklatma ve kayıt. Ekranları GameUi kurar.
+    // hazırlık güçleri, duraklatma ve kayıt, özel tuğlalar (sert, patlayan, çoğaltan, anahtar/kapı,
+    // elmas, buz), bölüm içi güçler ve dünyalar arası geçiş. Ekranları GameUi kurar.
     // Toplar genel fizik motorunu kullanmaz; konum/hız dizileri Burst + Jobs ile ilerler.
     public class GameController : MonoBehaviour
     {
         [Tooltip("URP 2D Sprite-Unlit-Default shader'lı malzeme. Sahne kurucu atar.")]
         public Material unlitMaterial;
-        [Tooltip("Oynanacak dünya. Boşsa koddaki deneme kasası açılır.")]
+        [Tooltip("Şu an oynanan dünya (oyun açılınca ilk dünya). Boşsa koddaki deneme kasası açılır.")]
         public WorldConfig world;
+        [Tooltip("Bütün dünyalar, sırayla. Dünya kurucu doldurur.")]
+        public WorldConfig[] worlds = new WorldConfig[0];
 
         public const int MaxBalls = 1500;
         const float W = BrickGrid.Width;
@@ -25,6 +28,9 @@ namespace KasayiKir
         const float MaxBounce = 60f * Mathf.Deg2Rad;
         const float PaddleH = 0.22f;
         const float ShieldSeconds = 8f;
+        const float WideSeconds = 10f, FireSeconds = 6f, SlowSeconds = 6f;
+        const int MultiShotBalls = 20;
+        const int DiamondGold = 5;
         const int GiftAfterLosses = 3;
         const float CapsuleChance = 0.006f;   // kırılan tuğla başına kapsül olasılığı
         const float Times3Share = 0.25f;      // kapsüllerin ne kadarı x3
@@ -43,6 +49,8 @@ namespace KasayiKir
         NativeArray<byte> lost;
         NativeArray<float3> ballVerts;
         NativeQueue<int> hits;
+        NativeQueue<int2> splits;
+        NativeArray<float> cool;
         int ballCount, lostCount, brokenCount, bonusGold;
         float speedMul = 1f, sinceBreak;
         float levelSpeed = 10f;
@@ -58,6 +66,20 @@ namespace KasayiKir
         bool paused, shieldPending;
         float savedTimeScale = 1f, shieldLeft, shieldY;
         SpriteRenderer shieldSr;
+        float basePaddleHalf, wideLeft, fireLeft, slowLeft, lastBoom, lastSplitText;
+        int shardBricks, diamondsBroken;
+        int powersCode = -1;
+        readonly System.Collections.Generic.Queue<int> blasts = new System.Collections.Generic.Queue<int>();
+        readonly System.Collections.Generic.List<int> opened = new System.Collections.Generic.List<int>();
+        Color32[] ballColors;
+        bool fireTint;
+        static readonly Color32 BallWhite = new Color32(255, 255, 255, 255);
+        static readonly Color32 BallFire = new Color32(255, 150, 70, 255);
+        static readonly Color32[] WorldBg =
+        {
+            new Color32(11, 18, 48, 255), new Color32(6, 30, 46, 255), new Color32(38, 24, 18, 255),
+            new Color32(40, 10, 20, 255), new Color32(22, 14, 42, 255)
+        };
         CapsuleSystem caps;
         AudioFx sfx;
         ParticleLayer shards, coins;
@@ -86,6 +108,7 @@ namespace KasayiKir
             QualitySettings.vSyncCount = 0;
             SaveSystem.Load();
             Loc.Init(SaveSystem.Data.language);
+            PrepareWorlds();
             if (unlitMaterial == null)
                 unlitMaterial = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default"));
 
@@ -103,6 +126,8 @@ namespace KasayiKir
             ballVerts = new NativeArray<float3>(MaxBalls * 4, Allocator.Persistent);
             trailVerts = new NativeArray<float3>(MaxBalls * 4, Allocator.Persistent);
             hits = new NativeQueue<int>(Allocator.Persistent);
+            splits = new NativeQueue<int2>(Allocator.Persistent);
+            cool = new NativeArray<float>(MaxBalls, Allocator.Persistent);
 
             var brickMesh = new Mesh { name = "Tuglalar" };
             brickMesh.MarkDynamic();
@@ -111,7 +136,8 @@ namespace KasayiKir
 
             trailMesh = BuildQuadMesh("Izler", trailVerts, new Color32(190, 210, 255, 110));
             MakeMeshObject("Izler", trailMesh, new Material(unlitMaterial) { mainTexture = ProcTex.Trail() }, 9);
-            ballMesh = BuildQuadMesh("Toplar", ballVerts, new Color32(255, 255, 255, 255));
+            ballMesh = BuildQuadMesh("Toplar", ballVerts, BallWhite);
+            ballColors = new Color32[MaxBalls * 4];
             MakeMeshObject("Toplar", ballMesh, new Material(unlitMaterial) { mainTexture = ProcTex.Circle(32) }, 10);
 
             shards = new ParticleLayer("Kirintilar", field, new Material(unlitMaterial) { mainTexture = ProcTex.Square(4) }, 2500, 11);
@@ -136,6 +162,8 @@ namespace KasayiKir
             if (lost.IsCreated) lost.Dispose();
             if (ballVerts.IsCreated) ballVerts.Dispose();
             if (trailVerts.IsCreated) trailVerts.Dispose();
+            if (cool.IsCreated) cool.Dispose();
+            if (splits.IsCreated) splits.Dispose();
             Time.timeScale = 1f;
             SaveSystem.Save();
             if (hits.IsCreated) hits.Dispose();
@@ -180,6 +208,7 @@ namespace KasayiKir
                 startBalls = Mathf.Clamp(lv.startBalls, 1, 20);
                 twoStarTarget = lv.twoStarBalls;
                 label = Loc.F("levelN", LevelLabel(index));
+                sfx.PlayMusic($"music_world{WorldNumber:00}");
             }
             else
             {
@@ -193,8 +222,14 @@ namespace KasayiKir
             if (gift) startBalls += 3;
             if (plus5) startBalls += 5;
             if (gift || wide) paddlePct *= 1.5f;
-            paddleHalf = W * paddlePct * 0.005f;
-            paddleSr.size = new Vector2(paddleHalf * 2f, PaddleH);
+            basePaddleHalf = W * paddlePct * 0.005f;
+            wideLeft = fireLeft = slowLeft = 0f;
+            UpdatePaddleSize();
+            SetFireTint(false);
+            cam.backgroundColor = WorldBg[(WorldNumber - 1) % WorldBg.Length];
+            blasts.Clear();
+            while (splits.TryDequeue(out _)) { }
+            diamondsBroken = 0;
 
             caps.Clear();
             shards.Clear();
@@ -208,7 +243,7 @@ namespace KasayiKir
             shieldPending = shield;
             shieldSr.enabled = shield;
             ballCount = startBalls;
-            for (int i = 0; i < ballCount; i++) { vel[i] = float2.zero; lost[i] = 0; }
+            for (int i = 0; i < ballCount; i++) { vel[i] = float2.zero; lost[i] = 0; cool[i] = 0f; }
             lostCount = brokenCount = bonusGold = 0;
             speedMul = 1f;
             sinceBreak = 0f;
@@ -217,7 +252,10 @@ namespace KasayiKir
             aimLine.enabled = false;
             state = State.Aim;
             ui?.SetLevel(label);
-            ui?.ShowHint(gift ? Loc.T("hintGift") + "\n" + Loc.T("hint") : Loc.T("hint"));
+            string hint = NewBrickHint() ?? (gift ? Loc.T("hintGift") : null);
+            ui?.ShowHint(hint != null ? hint + "\n" + Loc.T("hint") : Loc.T("hint"));
+            powersCode = -1;
+            ui?.SetPowers("");
         }
 
         void Update()
@@ -269,19 +307,23 @@ namespace KasayiKir
         {
             sinceBreak += dt;
             if (sinceBreak > 10f) speedMul = Mathf.Min(1.6f, speedMul + dt * 0.06f);
-            float speed = levelSpeed * speedMul;
+            float speed = levelSpeed * speedMul * (slowLeft > 0f ? 0.55f : 1f);
             int sub = math.clamp((int)math.ceil(speed * dt / (BrickGrid.CellSize * 0.45f)), 2, 4);
 
             sw.Restart();
             new BallStepJob
             {
                 Pos = pos, Vel = vel, Lost = lost, Cells = grid.Cells, Hits = hits.AsParallelWriter(),
+                Splits = splits.AsParallelWriter(), Cool = cool,
                 Dt = dt, Speed = speed, Radius = BallRadius, Cell = BrickGrid.CellSize, GridTop = gridTop,
                 Width = W, CeilingY = gridTop, PaddleX = paddleX, PaddleTop = paddleY + PaddleH * 0.5f,
                 PaddleHalf = paddleHalf, LoseY = -0.2f, MaxBounce = MaxBounce,
                 ShieldY = shieldLeft > 0f ? shieldY : -100f,
                 Cols = BrickGrid.Cols, Rows = BrickGrid.Rows, Substeps = sub
             }.Schedule(ballCount, 32).Complete();
+
+            // Çoğaltandan geçen top ikiye bölünür (dizinler kayıplar silinmeden önce geçerli).
+            while (splits.TryDequeue(out int2 sp)) SplitBall(sp.x, sp.y, speed);
 
             // Ekrandan çıkan toplar gider.
             for (int i = 0; i < ballCount;)
@@ -292,31 +334,26 @@ namespace KasayiKir
                     pos[i] = pos[ballCount];
                     vel[i] = vel[ballCount];
                     lost[i] = lost[ballCount];
+                    cool[i] = cool[ballCount];
                     lost[ballCount] = 0;
                     lostCount++;
                 }
                 else i++;
             }
 
-            // Kırılan her 3. tuğla yeni bir top doğurur.
-            int shardBricks = 0;
+            // Vuruşlar: kırılan her 3. tuğla yeni bir top doğurur; patlayanlar zincirleme kırar.
+            shardBricks = 0;
+            bool fire = fireLeft > 0f;
             while (hits.TryDequeue(out int c))
             {
-                byte kind = grid.Break(c);
+                byte kind = grid.Hit(c, fire, out bool broke);
                 if (kind == BrickGrid.Empty) continue;
-                brokenCount++;
-                Vector2 cellPos = CellCenter(c);
-                if (kind == BrickGrid.Gold) lastGoldPos = cellPos;
-                if (shardBricks++ < MaxShardBricksPerFrame) BreakShards(cellPos, kind);
-                sfx.Hit();
-                if (brokenCount % 10 == 0) Haptics.Light();
-                sinceBreak = 0f;
-                speedMul = 1f;
-                if (brokenCount % EveryNthSpawns == 0) SpawnFromCell(c);
-                if (rng.NextFloat() < CapsuleChance)
-                    caps.Spawn(cellPos, rng.NextFloat() < Times3Share ? CapsuleSystem.Kind.Times3 : CapsuleSystem.Kind.Plus3);
+                if (broke) OnBroken(c, kind);
+                else Chip(c, kind);
             }
+            while (blasts.Count > 0) Blast(blasts.Dequeue());
             caps.Tick(dt, paddleX, paddleY + PaddleH * 0.5f, paddleHalf, OnCapsule);
+            TickPowers(dt);
             if (shieldLeft > 0f)
             {
                 // Kalkanın son 2 saniyesi yanıp söner.
@@ -341,7 +378,7 @@ namespace KasayiKir
         // Kırılan tuğla kendi renginde 4-6 küçük kareye dağılır.
         void BreakShards(Vector2 at, byte kind)
         {
-            Color32 c = kind == BrickGrid.Gold ? new Color32(255, 176, 0, 255) : new Color32(255, 223, 94, 255);
+            Color32 c = BrickGrid.ColorOf(kind);
             int n = 4 + (int)(rng.NextUInt() % 3u);
             for (int k = 0; k < n; k++)
             {
@@ -362,6 +399,9 @@ namespace KasayiKir
             caps.Clear();
             shieldLeft = 0f;
             shieldSr.enabled = false;
+            fireLeft = slowLeft = 0f;
+            SetFireTint(false);
+            ui.SetPowers("");
             ballsAtOpen = ballCount;
             openS2 = ballCount >= twoStarTarget;
             openS3 = grid.BricksLeft == 0;
@@ -449,26 +489,230 @@ namespace KasayiKir
             });
         }
 
-        // +3: raketten 3 top çıkar. x3: ekrandaki her top üçe bölünür (sınırın üstü altın sayılır).
+        // Yakalanan kapsülün etkisi. +3: raketten 3 top. x3: her top üçe bölünür (sınırın üstü altın).
+        // Çoklu atış: raketten 20 top. Geniş raket, ateş topu, kalkan, yavaş zaman: süreli.
         void OnCapsule(CapsuleSystem.Kind kind, Vector2 at)
         {
             sfx.Capsule();
             Haptics.Light();
             float speed = levelSpeed * speedMul;
-            if (kind == CapsuleSystem.Kind.Plus3)
+            float2 from = new float2(paddleX, paddleY + PaddleH * 0.5f + BallRadius + 0.01f);
+            switch (kind)
             {
-                for (int k = -1; k <= 1; k++)
-                    AddBall(new float2(paddleX + k * 0.15f, paddleY + PaddleH * 0.5f + BallRadius + 0.01f), k * 0.35f, speed);
-                return;
+                case CapsuleSystem.Kind.Plus3:
+                    for (int k = -1; k <= 1; k++) AddBall(from + new float2(k * 0.15f, 0f), k * 0.35f, speed);
+                    break;
+                case CapsuleSystem.Kind.Times3:
+                    int n = ballCount;
+                    for (int i = 0; i < n; i++)
+                    {
+                        float2 v = math.normalizesafe(vel[i], new float2(0f, 1f));
+                        float baseA = math.atan2(v.x, v.y);
+                        AddBall(pos[i], baseA + 0.35f, speed);
+                        AddBall(pos[i], baseA - 0.35f, speed);
+                    }
+                    break;
+                case CapsuleSystem.Kind.Multi:
+                    for (int k = 0; k < MultiShotBalls; k++)
+                        AddBall(from, -1f + 2f * k / (MultiShotBalls - 1), speed);
+                    break;
+                case CapsuleSystem.Kind.Wide:
+                    wideLeft = PowerSeconds(0, WideSeconds);
+                    UpdatePaddleSize();
+                    break;
+                case CapsuleSystem.Kind.Fire:
+                    fireLeft = PowerSeconds(1, FireSeconds);
+                    SetFireTint(true);
+                    break;
+                case CapsuleSystem.Kind.Shield:
+                    shieldLeft = Mathf.Max(shieldLeft, PowerSeconds(2, ShieldSeconds));
+                    shieldSr.enabled = true;
+                    break;
+                case CapsuleSystem.Kind.Slow:
+                    slowLeft = PowerSeconds(3, SlowSeconds);
+                    break;
             }
-            int n = ballCount;
-            for (int i = 0; i < n; i++)
+        }
+
+        // Mağazada her güç 5 seviye uzatılır (seviye başına +1 sn).
+        static float PowerSeconds(int power, float baseSeconds) =>
+            baseSeconds + (SaveSystem.Data != null ? SaveSystem.Data.powerLevels[power] : 0);
+
+        CapsuleSystem.Kind PickCapsule()
+        {
+            if (WorldNumber <= 1) return rng.NextFloat() < Times3Share ? CapsuleSystem.Kind.Times3 : CapsuleSystem.Kind.Plus3;
+            bool hard = (grid.TypeMask & ((1 << BrickGrid.Hard) | (1 << BrickGrid.Ice))) != 0;
+            float r = rng.NextFloat() * (hard ? 100f : 90f);
+            if ((r -= 28f) < 0f) return CapsuleSystem.Kind.Plus3;
+            if ((r -= 14f) < 0f) return CapsuleSystem.Kind.Times3;
+            if ((r -= 14f) < 0f) return CapsuleSystem.Kind.Multi;
+            if ((r -= 12f) < 0f) return CapsuleSystem.Kind.Wide;
+            if ((r -= 12f) < 0f) return CapsuleSystem.Kind.Shield;
+            if ((r -= 10f) < 0f) return CapsuleSystem.Kind.Slow;
+            return CapsuleSystem.Kind.Fire;
+        }
+
+        void TickPowers(float dt)
+        {
+            if (wideLeft > 0f && (wideLeft -= dt) <= 0f) UpdatePaddleSize();
+            if (fireLeft > 0f && (fireLeft -= dt) <= 0f) SetFireTint(false);
+            if (slowLeft > 0f) slowLeft -= dt;
+
+            // Alttaki güç yazısı yalnız saniye değişince yenilenir.
+            int w = Mathf.CeilToInt(Mathf.Max(0f, wideLeft)), f = Mathf.CeilToInt(Mathf.Max(0f, fireLeft));
+            int sl = Mathf.CeilToInt(Mathf.Max(0f, slowLeft));
+            int sh = state == State.Play ? Mathf.CeilToInt(Mathf.Max(0f, shieldLeft)) : 0;
+            int code = w + f * 100 + sl * 10000 + sh * 1000000;
+            if (code == powersCode) return;
+            powersCode = code;
+            var sb = new System.Text.StringBuilder();
+            AppendPower(sb, "pWide", w);
+            AppendPower(sb, "pFire", f);
+            AppendPower(sb, "pSlow", sl);
+            AppendPower(sb, "pShield", sh);
+            ui.SetPowers(sb.ToString());
+        }
+
+        static void AppendPower(System.Text.StringBuilder sb, string key, int seconds)
+        {
+            if (seconds <= 0) return;
+            if (sb.Length > 0) sb.Append("    ");
+            sb.Append(Loc.T(key)).Append(' ').Append(seconds);
+        }
+
+        void UpdatePaddleSize()
+        {
+            paddleHalf = Mathf.Min(basePaddleHalf * (wideLeft > 0f ? 1.5f : 1f), W * 0.25f);
+            paddleSr.size = new Vector2(paddleHalf * 2f, PaddleH);
+            paddleX = Mathf.Clamp(paddleX, paddleHalf, W - paddleHalf);
+        }
+
+        void SetFireTint(bool on)
+        {
+            if (fireTint == on && ballColors != null && ballColors[0].a != 0) return;
+            fireTint = on;
+            var c = on ? BallFire : BallWhite;
+            for (int i = 0; i < ballColors.Length; i++) ballColors[i] = c;
+            ballMesh.colors32 = ballColors;
+        }
+
+        // ---------- özel tuğlalar ----------
+        void OnBroken(int c, byte kind)
+        {
+            brokenCount++;
+            Vector2 cellPos = CellCenter(c);
+            if (kind == BrickGrid.Gold) lastGoldPos = cellPos;
+            if (shardBricks++ < MaxShardBricksPerFrame) BreakShards(cellPos, kind);
+            sfx.Hit();
+            if (brokenCount % 10 == 0) Haptics.Light();
+            sinceBreak = 0f;
+            speedMul = 1f;
+            if (brokenCount % EveryNthSpawns == 0) SpawnFromCell(c);
+            if (rng.NextFloat() < CapsuleChance) caps.Spawn(cellPos, PickCapsule());
+
+            switch (kind)
             {
-                float2 v = math.normalizesafe(vel[i], new float2(0f, 1f));
-                float baseA = math.atan2(v.x, v.y);
-                AddBall(pos[i], baseA + 0.35f, speed);
-                AddBall(pos[i], baseA - 0.35f, speed);
+                case BrickGrid.Diamond:
+                    bonusGold += DiamondGold;
+                    diamondsBroken++;
+                    sfx.Gem();
+                    for (int k = 0; k < 3; k++)
+                        coins.Burst(cellPos, new Vector2(rng.NextFloat(-1.5f, 1.5f), rng.NextFloat(2f, 4f)), 0.11f, 0.5f, new Color32(255, 200, 61, 255));
+                    break;
+                case BrickGrid.Explosive:
+                    blasts.Enqueue(c);
+                    break;
+                case BrickGrid.Key:
+                    if (grid.OpenDoors(opened) > 0)
+                    {
+                        foreach (int d in opened) BreakShards(CellCenter(d), BrickGrid.Door);
+                        sfx.Door();
+                        shake = Mathf.Max(shake, 0.15f);
+                        Haptics.Medium();
+                        ui.Toast(Loc.T("doorsOpen"));
+                    }
+                    break;
             }
+        }
+
+        // Kırılmadan yalnız çatlayan sert/buz tuğla.
+        void Chip(int c, byte kind)
+        {
+            sfx.Clink();
+            if (shardBricks++ >= MaxShardBricksPerFrame) return;
+            Vector2 at = CellCenter(c);
+            Color32 col = BrickGrid.ColorOf(kind);
+            for (int k = 0; k < 2; k++)
+                shards.Burst(at, new Vector2(rng.NextFloat(-1.5f, 1.5f), rng.NextFloat(0.5f, 2f)), 0.05f, 0.3f, col);
+        }
+
+        // Patlayan tuğla çevresindeki 8 hücredeki tuğlaları canına bakmadan kırar (zincirleme).
+        void Blast(int c)
+        {
+            int col = c % BrickGrid.Cols, row = c / BrickGrid.Cols;
+            Vector2 at = CellCenter(c);
+            if (Time.unscaledTime - lastBoom > 0.08f)
+            {
+                lastBoom = Time.unscaledTime;
+                sfx.Boom();
+                Haptics.Medium();
+                shake = Mathf.Max(shake, 0.12f);
+            }
+            for (int k = 0; k < 10; k++)
+            {
+                float a = rng.NextFloat(0f, 6.283f), sp = rng.NextFloat(2f, 5f);
+                shards.Burst(at, new Vector2(math.cos(a), math.sin(a)) * sp, rng.NextFloat(0.06f, 0.1f), rng.NextFloat(0.3f, 0.5f),
+                    k % 2 == 0 ? new Color32(255, 120, 50, 255) : new Color32(255, 220, 90, 255));
+            }
+            for (int dr = -1; dr <= 1; dr++)
+            for (int dc = -1; dc <= 1; dc++)
+            {
+                if (dr == 0 && dc == 0) continue;
+                int r2 = row + dr, c2 = col + dc;
+                if (r2 < 0 || r2 >= BrickGrid.Rows || c2 < 0 || c2 >= BrickGrid.Cols) continue;
+                int n = r2 * BrickGrid.Cols + c2;
+                byte k2 = grid.ForceBreak(n);
+                if (k2 != BrickGrid.Empty) OnBroken(n, k2);
+            }
+        }
+
+        // Çoğaltandan geçen topun yanında, 20° yana sapan yeni bir top doğar.
+        void SplitBall(int cell, int i, float speed)
+        {
+            if (i >= ballCount || lost[i] != 0 || grid.Cells[cell] != BrickGrid.Multiplier) return;
+            bool gone = grid.UseMultiplier(cell);
+            float2 v = math.normalizesafe(vel[i], new float2(0f, 1f));
+            float a = math.atan2(v.x, v.y);
+            int before = ballCount;
+            AddBall(pos[i], a + 0.35f, speed);
+            if (ballCount > before) cool[ballCount - 1] = 0.35f;
+            sfx.Split();
+            if (Time.time - lastSplitText > 0.1f)
+            {
+                lastSplitText = Time.time;
+                plusOnes.Spawn(new Vector2(pos[i].x, pos[i].y + 0.15f));
+            }
+            if (gone) BreakShards(CellCenter(cell), BrickGrid.Multiplier);
+        }
+
+        // Bölümde ilk kez görülen tuğla türleri için kısa ipucu (en çok iki satır).
+        string NewBrickHint()
+        {
+            var d = SaveSystem.Data;
+            int fresh = grid.TypeMask & ~d.seenBricks;
+            d.seenBricks |= grid.TypeMask;
+            if (fresh == 0) return null;
+            SaveSystem.Save();
+            byte[] order = { BrickGrid.Hard, BrickGrid.Diamond, BrickGrid.Explosive, BrickGrid.Multiplier, BrickGrid.Key, BrickGrid.Ice };
+            var sb = new System.Text.StringBuilder();
+            int lines = 0;
+            foreach (byte t in order)
+            {
+                if ((fresh & (1 << t)) == 0 || lines == 2) continue;
+                if (lines++ > 0) sb.Append('\n');
+                sb.Append("<color=#FFD66B>").Append(Loc.T("newTag")).Append("</color>  ").Append(Loc.T("nb" + t));
+            }
+            return lines > 0 ? sb.ToString() : null;
         }
 
         void AddBall(float2 p, float angleFromUp, float speed)
@@ -478,6 +722,7 @@ namespace KasayiKir
             pos[i] = p;
             vel[i] = new float2(math.sin(angleFromUp), math.cos(angleFromUp)) * speed;
             lost[i] = 0;
+            cool[i] = 0f;
         }
 
         void SpawnFromCell(int c)
@@ -489,6 +734,7 @@ namespace KasayiKir
             float a = rng.NextFloat(-0.45f, 0.45f);
             vel[i] = new float2(math.sin(a), math.cos(a)) * levelSpeed * speedMul;
             lost[i] = 0;
+            cool[i] = 0f;
             if (Time.time - lastPlusOne > 0.08f)
             {
                 lastPlusOne = Time.time;
@@ -508,6 +754,7 @@ namespace KasayiKir
                 float a = rng.NextFloat(-1f, 1f);
                 vel[i] = new float2(math.sin(a), math.cos(a)) * speed;
                 lost[i] = 0;
+                cool[i] = 0f;
             }
         }
 
@@ -536,6 +783,8 @@ namespace KasayiKir
             caps.Clear();
             shieldLeft = 0f;
             shieldSr.enabled = false;
+            fireLeft = slowLeft = wideLeft = 0f;
+            ui.SetPowers("");
             lossStreak++;
             sfx.Lose();
             Haptics.Medium();
@@ -716,9 +965,81 @@ namespace KasayiKir
         public bool IsBoss(int index) => index >= 0 && index < LevelCount && world.levels[index].boss;
         public int TwoStarTarget(int index) => index >= 0 && index < LevelCount ? world.levels[index].twoStarBalls : 100;
 
-        // Ana menüdeki OYNA: açılmış son bölüm.
-        public int NextLevelIndex =>
-            LevelCount == 0 ? 0 : Mathf.Clamp(SaveSystem.Data.unlockedLevel - (WorldNumber - 1) * 30, 0, LevelCount - 1);
+        void PrepareWorlds()
+        {
+            var list = new System.Collections.Generic.List<WorldConfig>();
+            if (worlds != null) foreach (var w in worlds) if (w != null && w.levels != null && w.levels.Length > 0) list.Add(w);
+            if (list.Count == 0 && world != null) list.Add(world);
+            list.Sort((a, b) => a.worldNumber.CompareTo(b.worldNumber));
+            worlds = list.ToArray();
+            if (worlds.Length > 0) world = worlds[0];
+        }
+
+        WorldConfig FindWorld(int n)
+        {
+            foreach (var w in worlds) if (w.worldNumber == n) return w;
+            return null;
+        }
+
+        public bool HasWorld(int n) => FindWorld(n) != null;
+        public bool IsWorldUnlocked(int n) => n <= 1 || SaveSystem.TotalStars(n - 1) >= 45;
+
+        public void SelectWorld(int n)
+        {
+            var w = FindWorld(n);
+            if (w == null || w == world) return;
+            world = w;
+            levelIndex = 0;
+            lossStreak = 0;
+        }
+
+        // Dünyası açıksa ilk bölüm, değilse bir önceki bölümü yıldız almışsa açıktır.
+        public bool IsLevelOpen(int worldN, int index)
+        {
+            if (!IsWorldUnlocked(worldN)) return false;
+            if (index <= 0) return true;
+            int g = (worldN - 1) * 30 + index;
+            return g - 1 < SaveSystem.Data.stars.Length && SaveSystem.Data.stars[g - 1] > 0;
+        }
+
+        // Ana menüdeki OYNA: açık ve henüz bitirilmemiş en ileri bölüm; hepsi bitmişse açık son bölüm.
+        public void ContinueTarget(out int worldN, out int index)
+        {
+            worldN = worlds.Length > 0 ? worlds[0].worldNumber : 1;
+            index = 0;
+            int lastW = worldN, lastI = 0;
+            bool found = false;
+            foreach (var w in worlds)
+            {
+                if (!IsWorldUnlocked(w.worldNumber)) break;
+                for (int i = 0; i < w.levels.Length; i++)
+                {
+                    if (!IsLevelOpen(w.worldNumber, i)) break;
+                    lastW = w.worldNumber; lastI = i;
+                    if (SaveSystem.Data.stars[(w.worldNumber - 1) * 30 + i] == 0)
+                    {
+                        worldN = w.worldNumber; index = i; found = true;
+                    }
+                }
+            }
+            if (!found) { worldN = lastW; index = lastI; }
+        }
+
+        public string ContinueLabel()
+        {
+            ContinueTarget(out int w, out int i);
+            return w + "-" + (i + 1);
+        }
+
+        public int NextLevelIndex
+        {
+            get
+            {
+                ContinueTarget(out int w, out int i);
+                SelectWorld(w);
+                return i;
+            }
+        }
 
         public void PlayLevel(int index, bool plus5, bool shield, bool wide)
         {
@@ -733,9 +1054,17 @@ namespace KasayiKir
             int next = levelIndex + 1;
             if (next >= LevelCount)
             {
+                int nw = WorldNumber + 1;
+                if (HasWorld(nw) && IsWorldUnlocked(nw))
+                {
+                    SelectWorld(nw);
+                    StartLevel(0, true);
+                    ui.ShowPreLevel(0);
+                    return;
+                }
                 QuitLevel();
                 ui.ShowMap(WorldNumber);
-                ui.Toast(Loc.T("worldDone"));
+                ui.Toast(HasWorld(nw) ? Loc.F("needStars", 45) : Loc.T("worldDone"));
                 return;
             }
             StartLevel(next, false);   // yeni bölüm, hazırlık penceresinin arkasında görünür

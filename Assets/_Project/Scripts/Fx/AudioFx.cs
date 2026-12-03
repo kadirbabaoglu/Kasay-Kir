@@ -12,8 +12,9 @@ namespace KasayiKir
         const int Voices = 20;
         readonly AudioSource[] voices = new AudioSource[Voices];
         readonly AudioSource music;
-        readonly AudioClip tick, coin, vault, win, lose, capsule, launch;
-        int next, hitsThisFrame;
+        readonly AudioClip tick, coin, vault, win, lose, capsule, launch, clink, boom, gem, door, split;
+        int next, hitsThisFrame, clinksThisFrame;
+        float lastGem = -10f, lastSplit = -10f;
         float combo = 1f, lastHit = -10f, lastCoin = -10f, coinPitch = 1f;
         string musicName;
 
@@ -34,11 +35,12 @@ namespace KasayiKir
             music.volume = 0.35f;
             tick = Load("tick"); coin = Load("coin"); vault = Load("vault_open");
             win = Load("win"); lose = Load("lose"); capsule = Load("capsule"); launch = Load("launch");
+            clink = Load("clink"); boom = Load("boom"); gem = Load("gem"); door = Load("door"); split = Load("split");
         }
 
         static AudioClip Load(string name) => Resources.Load<AudioClip>("Audio/" + name);
 
-        public void FrameStart() => hitsThisFrame = 0;
+        public void FrameStart() { hitsThisFrame = 0; clinksThisFrame = 0; }
 
         // Arka arkaya gelen vuruşlarda perde yavaşça yükselir; karede en çok 2 tık çalınır.
         public void Hit()
@@ -60,15 +62,44 @@ namespace KasayiKir
             Play(coin, coinPitch, 0.5f);
         }
 
+        // Sert tuğla kırılmadan çatlayınca metalik tın (karede en çok 2).
+        public void Clink()
+        {
+            if (clinksThisFrame >= 2) return;
+            clinksThisFrame++;
+            Play(clink, Random.Range(0.94f, 1.08f), 0.4f);
+        }
+
+        public void Boom() => Play(boom, Random.Range(0.92f, 1.06f), 0.75f);
+        public void Door() => Play(door, 1f, 0.8f);
+
+        public void Gem()
+        {
+            if (Time.unscaledTime - lastGem < 0.05f) return;
+            lastGem = Time.unscaledTime;
+            Play(gem, Random.Range(0.97f, 1.1f), 0.5f);
+        }
+
+        public void Split()
+        {
+            if (Time.unscaledTime - lastSplit < 0.06f) return;
+            lastSplit = Time.unscaledTime;
+            Play(split, Random.Range(0.95f, 1.15f), 0.35f);
+        }
+
         public void Vault() => Play(vault, 1f, 0.9f);
         public void Win() => Play(win, 1f, 0.8f);
         public void Lose() => Play(lose, 1f, 0.7f);
         public void Capsule() => Play(capsule, 1f, 0.7f);
         public void Launch() => Play(launch, 1f, 0.5f);
 
+        // Dünyanın müziği yoksa çalan parça sürer.
         public void PlayMusic(string name)
         {
+            if (name == musicName) { RefreshMusic(); return; }
+            if (musicName != null && Load(name) == null) return;
             musicName = name;
+            if (music.isPlaying) music.Stop();
             RefreshMusic();
         }
 

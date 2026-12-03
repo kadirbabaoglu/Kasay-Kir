@@ -150,6 +150,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::KasayiKir.GameController
   unlitMaterial: {fileID: 2100000, guid: 42ab7beed2f8c4e8c821106fd19c9302, type: 2}
   world: {fileID: 11400000, guid: 389f048e4279845fd855db7a64d8e806, type: 2}
+  worlds:
+  - {fileID: 11400000, guid: 389f048e4279845fd855db7a64d8e806, type: 2}
+  - {fileID: 11400000, guid: 85b9db46332db461782800c03fedf6f5, type: 2}
+  - {fileID: 11400000, guid: 4dc17770a4c364efebe37ce61c6be252, type: 2}
+  - {fileID: 11400000, guid: daa72bdd06ddd4ca2953516e69631fe1, type: 2}
+  - {fileID: 11400000, guid: eb258fc7009f94d2ab3d03c40fa5cea8, type: 2}
 --- !u!4 &794527228
 Transform:
   m_ObjectHideFlags: 0
