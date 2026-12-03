@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace KasayiKir.EditorTools
 {
-    // Projeyi bir kez Kasayı Kır ayarlarına getirir. Menüden tekrar çalıştırılabilir.
+    // Projeyi bir kez Ball Heist ayarlarına getirir. Menüden tekrar çalıştırılabilir.
     [InitializeOnLoad]
     static class KasayiKirSetup
     {
@@ -21,7 +21,7 @@ namespace KasayiKir.EditorTools
             EditorApplication.delayCall += Run;
         }
 
-        [MenuItem("Kasayı Kır/Proje ayarlarını uygula")]
+        [MenuItem("Ball Heist/Proje ayarlarını uygula")]
         static void Run()
         {
             var log = new StringBuilder();
@@ -30,9 +30,9 @@ namespace KasayiKir.EditorTools
             try
             {
                 PlayerSettings.companyName = "Kadir";
-                PlayerSettings.productName = "Kasayı Kır";
+                PlayerSettings.productName = "Ball Heist";
                 PlayerSettings.bundleVersion = "0.1.0";
-                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.kadir.kasayikir");
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.kadir.ballheist");
                 PlayerSettings.Android.bundleVersionCode = 1;
                 PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
                 PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;

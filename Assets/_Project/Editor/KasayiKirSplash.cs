@@ -17,7 +17,7 @@ namespace KasayiKir.EditorTools
             EditorApplication.delayCall += Apply;
         }
 
-        [MenuItem("Kasayı Kır/Unity açılış logosunu kapat")]
+        [MenuItem("Ball Heist/Unity açılış logosunu kapat")]
         static void Apply()
         {
             PlayerSettings.SplashScreen.show = false;

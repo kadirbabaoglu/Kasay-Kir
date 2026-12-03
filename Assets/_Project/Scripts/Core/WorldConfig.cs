@@ -4,7 +4,7 @@ using UnityEngine;
 namespace KasayiKir
 {
     // Bir dünyanın ayarları ve bölüm listesi. Bölümün kendisi 40x60 PNG'dir.
-    [CreateAssetMenu(menuName = "Kasayı Kır/Dünya", fileName = "World")]
+    [CreateAssetMenu(menuName = "Ball Heist/Dünya", fileName = "World")]
     public class WorldConfig : ScriptableObject
     {
         public int worldNumber = 1;

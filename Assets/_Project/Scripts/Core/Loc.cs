@@ -12,8 +12,8 @@ namespace KasayiKir
 
         static readonly Dictionary<string, string[]> T_ = new Dictionary<string, string[]>
         {
-            { "logo1", new[] { "KASAYI", "BREAK THE" } },
-            { "logo2", new[] { "KIR", "VAULT" } },
+            { "logo1", new[] { "BALL", "BALL" } },
+            { "logo2", new[] { "HEIST", "HEIST" } },
             { "play", new[] { "OYNA", "PLAY" } },
             { "levelN", new[] { "Bölüm {0}", "Level {0}" } },
             { "worlds", new[] { "Dünyalar", "Worlds" } },

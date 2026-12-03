@@ -25,7 +25,7 @@ namespace KasayiKir.EditorTools
             };
         }
 
-        [MenuItem("Kasayı Kır/Oyun sahnesini kur")]
+        [MenuItem("Ball Heist/Oyun sahnesini kur")]
         static void Build()
         {
             try

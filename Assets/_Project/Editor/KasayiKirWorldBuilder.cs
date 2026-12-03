@@ -35,7 +35,7 @@ namespace KasayiKir.EditorTools
             };
         }
 
-        [MenuItem("Kasayı Kır/Dünyaları PNG'lerden kur")]
+        [MenuItem("Ball Heist/Dünyaları PNG'lerden kur")]
         internal static void BuildAll()
         {
             var built = new List<WorldConfig>();

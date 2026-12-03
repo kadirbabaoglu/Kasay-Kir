@@ -13,7 +13,7 @@ PlayerSettings:
   useOnDemandResources: 0
   accelerometerFrequency: 60
   companyName: Kadir
-  productName: "Kasay\u0131 K\u0131r"
+  productName: Ball Heist
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
   m_SplashScreenBackgroundColor: {r: 0.043137256, g: 0.07058824, b: 0.1882353, a: 1}
@@ -170,7 +170,7 @@ PlayerSettings:
   androidMaxAspectRatio: 2.4
   androidMinAspectRatio: 1
   applicationIdentifier:
-    Android: com.kadir.kasayikir
+    Android: com.kadir.ballheist
     Standalone: com.DefaultCompany.2D-URP
   buildNumber:
     Standalone: 0

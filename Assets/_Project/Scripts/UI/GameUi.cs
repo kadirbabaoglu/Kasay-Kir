@@ -166,7 +166,7 @@ namespace KasayiKir
 
             var l1 = Txt(c, "Logo1", Loc.T("logo1"), 120, White);
             Top(l1.rectTransform, 0, 80, 1000, 160);
-            var l2 = Txt(c, "Logo2", Loc.T("logo2"), Loc.Current == Loc.Lang.Tr ? 300 : 230, Gold);
+            var l2 = Txt(c, "Logo2", Loc.T("logo2"), 250, Gold);
             Top(l2.rectTransform, 0, 220, 1040, 320);
             Shadow(l2, new Color32(165, 106, 0, 255), new Vector2(0, -14));
 

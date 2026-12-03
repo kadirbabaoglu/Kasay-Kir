@@ -1,10 +1,10 @@
-# Kasayı Kır: Oyun Tasarım Belgesi
+# Ball Heist: Oyun Tasarım Belgesi
 
 Dec 3, 2026 · @kadir
 
 ## Özet ve kararlar
 
-Kasayı Kır, tuğlalardan yapılmış kasaları toplarla kırdığın, dikey ekranlı ve internetsiz bir 2D tuğla kırma oyunu. Her üçüncü kırılan tuğla yeni bir top doğurur, ekran saniyeler içinde yüzlerce topla dolar. Amaç kasanın altın tuğlalarını kırıp hazineye ulaşmak.
+Ball Heist (Türkçe mağazada "Ball Heist: Kasayı Kır"), tuğlalardan yapılmış kasaları toplarla kırdığın, dikey ekranlı ve internetsiz bir 2D tuğla kırma oyunu. Her üçüncü kırılan tuğla yeni bir top doğurur, ekran saniyeler içinde yüzlerce topla dolar. Amaç kasanın altın tuğlalarını kırıp hazineye ulaşmak.
 
 | Konu | Karar |
 | --- | --- |
@@ -18,7 +18,7 @@ Kasayı Kır, tuğlalardan yapılmış kasaları toplarla kırdığın, dikey ek
 | Boyut hedefi | APK en çok 50 MB; açılış en çok 3 saniye |
 | Dil | Türkçe ve İngilizce |
 | Yaş | Herkes (şiddet yok) |
-| Ad | "Kasayı Kır" (İngilizce "Break the Vault"); yayın adımında Play Console'da son kontrol |
+| Ad | "Ball Heist". Mağaza başlığı Türkçede "Ball Heist: Kasayı Kır", İngilizcede "Ball Heist: Brick Breaker"; Android paketi `com.kadir.ballheist`. Proje klasörü ve koddaki ad `KasayiKir` olarak kalır. Yayın adımında Play Console'da son kontrol |
 
 ## Oyunun özü
 
@@ -134,7 +134,7 @@ Oyun 5 dünya × 30 bölüm = 150 bölümle çıkar; 6.–10. dünyalar aylık g
 | Tampon | #FF7AD9 |
 | Elmas | #34D399 |
 
-Her dünyanın klasöründe (`Assets/_Project/Levels/WorldNN`) PNG'lerin yanında bir `levels.json` durur: başlangıç top sayısı, 2. yıldız hedefi, top hızı ve patron bilgisi. Unity menüsündeki **Kasayı Kır → Dünyaları PNG'lerden kur** bunlardan dünya dosyalarını kurar (levels.json değişince kendiliğinden de kurulur). levels.json'da dünyanın adı ve raket genişliği de durur. 1. dünyanın 30 bölümü `Tools/gen_world01.py`, 2.–5. dünyaların 120 bölümü `Tools/gen_worlds.py` (şablonlar `Tools/levelgen.py`) ile üretilir; her bölümde bütün tuğlalara ulaşılabildiği (anahtar kapılar kapalıyken, diğerleri kapılar açıkken) kontrol edilir ve toplam vuruş dünyanın sınırında tutulur.
+Her dünyanın klasöründe (`Assets/_Project/Levels/WorldNN`) PNG'lerin yanında bir `levels.json` durur: başlangıç top sayısı, 2. yıldız hedefi, top hızı ve patron bilgisi. Unity menüsündeki **Ball Heist → Dünyaları PNG'lerden kur** bunlardan dünya dosyalarını kurar (levels.json değişince kendiliğinden de kurulur). levels.json'da dünyanın adı ve raket genişliği de durur. 1. dünyanın 30 bölümü `Tools/gen_world01.py`, 2.–5. dünyaların 120 bölümü `Tools/gen_worlds.py` (şablonlar `Tools/levelgen.py`) ile üretilir; her bölümde bütün tuğlalara ulaşılabildiği (anahtar kapılar kapalıyken, diğerleri kapılar açıkken) kontrol edilir ve toplam vuruş dünyanın sınırında tutulur.
 
 **Zorluk nasıl artar** (bölüm ilerledikçe; sayılar ve yöntem için "Zorluk ve ilerleme modeli"):
 
@@ -439,7 +439,7 @@ Aşağıdaki kararlar 3 Aralık 2026'da verildi.
 
 | Konu | Karar | Neden |
 | --- | --- | --- |
-| Oyunun adı | "Kasayı Kır" / "Break the Vault" | Aramada aynı adlı oyun çıkmadı; "Vault" geçen başka oyunlar var. Son kontrol yayın adımında yapılır |
+| Oyunun adı | "Ball Heist" (Türkçe alt başlık "Kasayı Kır") | Hem topları hem kasa soygununu söylüyor, bütün dünyalara uyuyor, iki dilde de okunuyor. İlk ad "Kasayı Kır"ın İngilizcesi "Break the Vault", kasa kırma oyunları (VaultBreaker, Vault Crackers, Vault Blast) arasında kayboluyordu. Elenenler: Ballion (Raw Fury'nin Ballionaire oyununa çok yakın), Vault Rush (Google Play'de var), Goldfall (aynı adlı bir MMORPG var), Açık Kasa ve Top Patlat (aynı adlı oyunlar var). Aramada "Ball Heist" adlı oyun çıkmadı; son kontrol ve marka araştırması yayın adımında yapılır |
 | Satın alma | İlk sürümde yok. Yayından bir ay sonra istatistiğe göre tek seferlik "Reklamları kaldır" eklenebilir | Ödeme profili, vergi formu ve satın alma testi ilk yayını geciktirir; reklam zaten az |
 | Kontrol | Raket ve ilk atışta nişan | Editörde oynandı, çalışıyor |
 | İlk sürümdeki bölüm sayısı | 150 (5 dünya); 6.–10. dünyalar ayda bir güncellemeyle | Yayın hızlanır, beş aylık güncelleme takvimi hazır olur |
