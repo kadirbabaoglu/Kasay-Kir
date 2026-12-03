@@ -1,6 +1,6 @@
 # Ball Heist: Google Play yayın dosyası
 
-Play Console'a girilecek her şey burada. Görseller bu klasörde: `icon-512.png`, `feature-1024x500.png`, `play-en/` ve `play-tr/` (her birinde 5 ekran görüntüsü, 1080×1920).
+Play Console'a girilecek her şey burada. Görseller bu klasörde: `icon-512.png`, `feature-1024x500.png`, `play-en/` (5 ekran görüntüsü, 1080×1920). Görseller ve metinler yalnız İngilizce.
 
 ## 1. Paket
 
@@ -19,7 +19,7 @@ Her yeni yüklemede sürüm kodunu bir artır (2, 3, ...).
 
 ## 2. Mağaza kaydı
 
-Varsayılan dil **İngilizce (en-US)**, ek dil **Türkçe (tr-TR)**. Diğer 15 dil için mağaza metni sonra eklenebilir; oyunun kendisi zaten 17 dilde.
+Tek dil: **İngilizce (en-US)**. Diğer dillere çeviri için Play Console'un ücretsiz makine çevirisi kullanılır (aşağıda). Görseller çevrilmez; her dilde İngilizce görseller gösterilir. Oyunun kendisi zaten 17 dilde.
 
 ### İngilizce
 
@@ -50,34 +50,9 @@ Ball Heist is free to play and supported by ads. Rewarded ads are always your ch
 New worlds are on the way.
 ```
 
-### Türkçe
+### Diğer dillere çeviri
 
-**Uygulama adı:** Ball Heist: Kasayı Kır
-
-**Kısa açıklama:**
-Tek topla başla, binlerce topa böl, altın kasayı kır!
-
-**Tam açıklama:**
-
-```
-Bir top girer, binlercesi çıkar.
-
-Ball Heist'te vurduğun her tuğla yeni bir topa dönüşür. İlk atışı nişanla, raketinle topları ayakta tut ve ekranın yüzlerce, sonra binlerce topla dolmasını izle. Toplar kasanın duvarlarını delip ortadaki altına ulaşınca kasa patlayarak açılır.
-
-• 5 dünyada 150 elle hazırlanmış bölüm: banka kasası, korsan sandığı, firavun mezarı, ejderha ini ve ninja dojosu
-• Ekranda aynı anda binlerce top, sıradan telefonlarda bile akıcı
-• Özel tuğlalar: sert tuğla, patlayan tuğla, çoğaltan, anahtar ve kilitli kapı, elmas ve buz
-• Her bölümde 3 yıldız: kasayı aç, çok topla aç, bütün tuğlaları kır
-• Güç kapsülleri: geniş raket, ateş topu, yavaş zaman ve kalkan
-• Bölüm öncesi hazırlık güçleri, günlük görevler, başarımlar, günlük ödül ve Günün Kasası
-• Yeni raketler, top izleri ve kırılma efektleri
-• Hesap gerekmez, internetsiz de oynanır
-• 17 dilde
-
-Ball Heist ücretsizdir ve reklamlarla desteklenir. Ödüllü reklamları yalnız sen istersen izlersin.
-
-Yeni dünyalar yolda.
-```
+Play Console → **Kullanıcı edinme → Çeviriler → Mağaza kayıtları ve ürünler** → sipariş oluştur → **makine çevirisi** (ücretsiz). Başlık, kısa ve tam açıklama birkaç dakikada çevrilir; sonra "Uygula" demek gerekir. Kendiliğinden olmaz. En az oyunun desteklediği dilleri seç: Türkçe, İspanyolca, Portekizce (Brezilya), Fransızca, Almanca, İtalyanca, Rusça, Ukraynaca, Lehçe, Felemenkçe, Endonezce, Vietnamca, Japonca, Korece, Çince (basitleştirilmiş ve geleneksel). Türkçe başlık için makine çevirisi yerine elle "Ball Heist: Kasayı Kır" yazılabilir.
 
 ### Diğer alanlar
 
@@ -91,9 +66,8 @@ Yeni dünyalar yolda.
 | Gizlilik politikası | https://kadirbabaoglu.github.io/Privacy-policy/ballheist/ |
 | Uygulama simgesi | `icon-512.png` |
 | Öne çıkan görsel | `feature-1024x500.png` |
-| Telefon ekran görüntüleri | İngilizce kayıt: `play-en/01–05.png`, Türkçe kayıt: `play-tr/01–05.png` |
+| Telefon ekran görüntüleri | `play-en/01–05.png` |
 
-Not: Ekran görüntülerinin içindeki oyun yazıları İngilizce; Türkçe kayıttaki görsellerde yalnız başlıklar Türkçe. İstersen oyunu Türkçeye alıp aynı görüntüleri yeniden çekeriz (Unity: **Ball Heist → Mağaza görüntüleri**).
 
 ## 3. Uygulama içeriği (App content) cevapları
 
