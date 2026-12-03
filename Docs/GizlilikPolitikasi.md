@@ -26,7 +26,7 @@ Oyun her yaşa uygundur ama 13 yaş altındaki çocuklara yönelik değildir ve 
 
 ## İletişim
 
-Soruların için: kadirbbaoglu@outlook.com Bu politika değişirse yeni hâli oyunda ve mağaza sayfasında yayımlanır.
+Soruların için: kadirbabaoglu@outlook.com Bu politika değişirse yeni hâli oyunda ve mağaza sayfasında yayımlanır.
 
 ---
 
@@ -58,4 +58,4 @@ The game is suitable for all ages but is not directed at children under 13, and 
 
 ## Contact
 
-Questions: kadirbbaoglu@outlook.com If this policy changes, the new version is published in the game and on the store page.
+Questions: kadirbabaoglu@outlook.com If this policy changes, the new version is published in the game and on the store page.
