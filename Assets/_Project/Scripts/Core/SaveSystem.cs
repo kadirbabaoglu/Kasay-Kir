@@ -21,6 +21,7 @@ namespace KasayiKir
         public int adCounter;
         public bool music = true, sfx = true, haptics = true, devStats = true;
         public int seenBricks;               // ipucu gösterilmiş tuğla türleri (bit = tür)
+        public bool testUnlockAll;           // yalnız editör / geliştirme sürümünde: bütün bölümler açık
         public string language = "";
     }
 
@@ -33,6 +34,10 @@ namespace KasayiKir
         static string MainPath => Path.Combine(Dir, "kayit.json");
         static string TempPath => Path.Combine(Dir, "kayit.tmp");
         static string BackupPath => Path.Combine(Dir, "kayit.bak");
+
+        // Editörde Play'ler arasında statik alan kalabilir; her Play kayıt dosyasından okunur.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => Data = null;
 
         public static void Load()
         {

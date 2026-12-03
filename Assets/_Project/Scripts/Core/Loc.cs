@@ -96,6 +96,7 @@ namespace KasayiKir
             { "nb7", new[] { "Anahtar: kırınca kilitli kapılar açılır", "Key: break it to open the locked doors" } },
             { "nb9", new[] { "Elmas: kırınca 5 altın", "Diamond: 5 gold when broken" } },
             { "nb10", new[] { "Buz: ilk vuruşta çatlar, ikincide kırılır", "Ice: cracks on the first hit, breaks on the second" } },
+            { "testUnlock", new[] { "Test: tüm bölümler", "Test: all levels" } },
             { "doorsOpen", new[] { "Kapılar açıldı!", "Doors open!" } },
             { "pWide", new[] { "Geniş raket", "Wide paddle" } },
             { "pFire", new[] { "Ateş topu", "Fireball" } },

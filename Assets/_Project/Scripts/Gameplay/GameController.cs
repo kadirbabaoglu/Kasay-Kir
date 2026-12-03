@@ -97,6 +97,7 @@ namespace KasayiKir
         Vector2 coinTarget;
 
         bool aiming, dragging, ignorePress;
+        float inputBlockUntil;
         float lastPointerX;
         float2 aimDir = new float2(0f, 1f);
         double simMs;
@@ -251,6 +252,7 @@ namespace KasayiKir
             aiming = dragging = false;
             aimLine.enabled = false;
             state = State.Aim;
+            BlockInput();
             ui?.SetLevel(label);
             string hint = NewBrickHint() ?? (gift ? Loc.T("hintGift") : null);
             ui?.ShowHint(hint != null ? hint + "\n" + Loc.T("hint") : Loc.T("hint"));
@@ -810,6 +812,12 @@ namespace KasayiKir
                 ignorePress = held;
                 return;
             }
+            // Bir düğmeyle bölüm başlayınca ya da pencere kapanınca aynı dokunuş oyuna geçmesin.
+            if (Time.unscaledTime < inputBlockUntil)
+            {
+                ignorePress = held;
+                return;
+            }
             if (down && ui.IsOverHudButton(sp)) ignorePress = true;
             if (ignorePress)
             {
@@ -981,8 +989,16 @@ namespace KasayiKir
             return null;
         }
 
+        // Editörde ve geliştirme sürümünde Ayarlar'da "bütün bölümler açık" anahtarı görünür.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public static readonly bool DevBuild = true;
+#else
+        public static readonly bool DevBuild = false;
+#endif
+        static bool TestUnlock => DevBuild && SaveSystem.Data != null && SaveSystem.Data.testUnlockAll;
+
         public bool HasWorld(int n) => FindWorld(n) != null;
-        public bool IsWorldUnlocked(int n) => n <= 1 || SaveSystem.TotalStars(n - 1) >= 45;
+        public bool IsWorldUnlocked(int n) => n <= 1 || TestUnlock || SaveSystem.TotalStars(n - 1) >= 45;
 
         public void SelectWorld(int n)
         {
@@ -997,7 +1013,7 @@ namespace KasayiKir
         public bool IsLevelOpen(int worldN, int index)
         {
             if (!IsWorldUnlocked(worldN)) return false;
-            if (index <= 0) return true;
+            if (index <= 0 || TestUnlock) return true;
             int g = (worldN - 1) * 30 + index;
             return g - 1 < SaveSystem.Data.stars.Length && SaveSystem.Data.stars[g - 1] > 0;
         }
@@ -1086,6 +1102,14 @@ namespace KasayiKir
             if (!paused) return;
             paused = false;
             Time.timeScale = savedTimeScale;
+            BlockInput();
+        }
+
+        void BlockInput()
+        {
+            inputBlockUntil = Time.unscaledTime + 0.2f;
+            aiming = dragging = false;
+            if (aimLine != null) aimLine.enabled = false;
         }
 
         public void QuitLevel()

@@ -24,9 +24,18 @@ namespace KasayiKir
         public static Font Bold, Medium;
         public static Sprite Round, Circle, Coin, Star, Solid;
 
+        // Editörde "alan yeniden yükleme" kapalıyken Play'ler arasında statik alanlar kalır ama
+        // kodla yapılan şekiller Play bitince silinir. Her Play başında sıfırlanır.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            Bold = Medium = null;
+            Round = Circle = Coin = Star = Solid = null;
+        }
+
         public static void Init()
         {
-            if (Bold != null) return;
+            if (Bold != null && Round != null && Circle != null) return;
             var builtin = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Bold = Resources.Load<Font>("Fonts/Poppins-Bold");
             if (Bold == null) Bold = builtin;

@@ -315,6 +315,13 @@ namespace KasayiKir
                 }
                 var label = Txt(img.transform, "No", (i + 1).ToString(), Mathf.RoundToInt(size * 0.37f), open ? (Color)Ink : (Color)new Color32(120, 130, 170, 255));
                 Fill(label.rectTransform);
+                if (boss)
+                {
+                    // Patron yazısı dairenin içinde, numaranın altında (alttaki etiketlerle çakışmasın).
+                    label.rectTransform.offsetMin = new Vector2(0f, size * 0.2f);
+                    var bt = Txt(img.transform, "Patron", Loc.T("boss"), Mathf.RoundToInt(size * 0.13f), open ? (Color)Ink : (Color)GoldText);
+                    Place(bt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, size * 0.16f), new Vector2(size, size * 0.2f));
+                }
                 if (current)
                 {
                     var o = img.gameObject.AddComponent<UnityEngine.UI.Outline>();
@@ -332,11 +339,6 @@ namespace KasayiKir
                         var si = Img(img.transform, "Y" + k, k < s ? (Color)Gold : (Color)new Color32(255, 255, 255, 50), Star);
                         Place(si.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2((k - 1) * 46, -4), new Vector2(46, 46));
                     }
-                }
-                else if (boss)
-                {
-                    var bt = Txt(img.transform, "Patron", Loc.T("boss"), 28, GoldText);
-                    Place(bt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0, -4), new Vector2(200, 44));
                 }
             }
         }
@@ -550,7 +552,8 @@ namespace KasayiKir
 
         public void OpenSettings()
         {
-            var p = OpenModal(Modal.Settings, 960, 1640);
+            float extra = GameController.DevBuild ? 140f : 0f;
+            var p = OpenModal(Modal.Settings, 960, 1640 + extra);
             var t = Txt(p, "Baslik", Loc.T("settings"), 80, White);
             Top(t.rectTransform, 0, 50, 800, 110);
             var d = SaveSystem.Data;
@@ -563,23 +566,25 @@ namespace KasayiKir
             Place(lt.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60, -760), new Vector2(300, 120));
             LangButton(p, "Türkçe", Loc.Lang.Tr, 360);
             LangButton(p, "English", Loc.Lang.En, 640);
+            if (GameController.DevBuild)
+                ToggleRow(p, Loc.T("testUnlock"), 900, () => d.testUnlockAll, v => d.testUnlockAll = v);
 
             var pr = Btn(p, "Gizlilik", Loc.T("privacy"), 42, Card, White, () => Toast(Loc.T("soon")), 0.5f);
-            Top((RectTransform)pr.transform, 0, 930, 840, 120);
+            Top((RectTransform)pr.transform, 0, 930 + extra, 840, 120);
             UnityEngine.UI.Text creditsT = null;
             var cr = Btn(p, "Emek", Loc.T("credits"), 42, Card, White, () => creditsT.gameObject.SetActive(!creditsT.gameObject.activeSelf), 0.5f);
-            Top((RectTransform)cr.transform, 0, 1070, 840, 120);
+            Top((RectTransform)cr.transform, 0, 1070 + extra, 840, 120);
             creditsT = Txt(p, "EmekYazi", Loc.T("creditsText"), 30, Muted);
-            Top(creditsT.rectTransform, 0, 1200, 880, 150);
+            Top(creditsT.rectTransform, 0, 1200 + extra, 880, 150);
             creditsT.gameObject.SetActive(false);
             var ver = Txt(p, "Surum", Loc.F("version", Application.version), 30, Muted);
-            Top(ver.rectTransform, 0, 1360, 800, 50);
+            Top(ver.rectTransform, 0, 1360 + extra, 800, 50);
             var close = Btn(p, "Kapat", Loc.T("close"), 54, Gold, Ink, () =>
             {
                 SaveSystem.Save();
                 if (screen == View.Hud && gc.IsPaused) OpenPause(); else CloseModal();
             }, 0.6f);
-            Top((RectTransform)close.transform, 0, 1440, 700, 150);
+            Top((RectTransform)close.transform, 0, 1440 + extra, 700, 150);
         }
 
         void ToggleRow(RectTransform p, string label, float y, System.Func<bool> get, System.Action<bool> set)
