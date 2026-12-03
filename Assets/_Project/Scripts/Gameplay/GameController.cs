@@ -8,7 +8,8 @@ using UnityEngine.Rendering;
 namespace KasayiKir
 {
     // Oyun çekirdeği: raket, nişan, toplar, tuğla ızgarası, +1 top kuralı, kayıp, sayaçlar,
-    // PNG'den bölüm, kazanma/kaybetme, yıldızlar ve uyarlanan zorluk.
+    // PNG'den bölüm, kazanma/kaybetme, yıldızlar, uyarlanan zorluk, kapsüller ve his
+    // (parçacık, iz, +1 yazısı, ağır çekimle kasa açılışı, ses, müzik, titreşim).
     // Toplar genel fizik motorunu kullanmaz; konum/hız dizileri Burst + Jobs ile ilerler.
     public class GameController : MonoBehaviour
     {
@@ -27,8 +28,10 @@ namespace KasayiKir
         const float CapsuleChance = 0.006f;   // kırılan tuğla başına kapsül olasılığı
         const float Times3Share = 0.25f;      // kapsüllerin ne kadarı x3
         const int EveryNthSpawns = 3;
+        const int MaxShardBricksPerFrame = 40;
+        const float SlowMoSeconds = 0.5f;
 
-        enum State { Aim, Play, End }
+        enum State { Aim, Play, Opening, End }
 
         State state;
         Camera cam;
@@ -53,6 +56,20 @@ namespace KasayiKir
         LineRenderer aimLine;
         Hud hud;
         CapsuleSystem caps;
+        AudioFx sfx;
+        ParticleLayer shards, coins;
+        FloatTextPool plusOnes;
+        Mesh trailMesh;
+        NativeArray<float3> trailVerts;
+        Vector3 camBase;
+        float shake, lastPlusOne;
+        Vector2 lastGoldPos;
+
+        // Kasa açılış sırası
+        int openPhase, openStars, convertedBalls, goldShown, ballsAtOpen;
+        bool openS2, openS3;
+        float openT, convertPerSec, convertAcc;
+        Vector2 coinTarget;
 
         bool aiming, dragging, ignorePress;
         float lastPointerX;
@@ -75,6 +92,7 @@ namespace KasayiKir
             vel = new NativeArray<float2>(MaxBalls, Allocator.Persistent);
             lost = new NativeArray<byte>(MaxBalls, Allocator.Persistent);
             ballVerts = new NativeArray<float3>(MaxBalls * 4, Allocator.Persistent);
+            trailVerts = new NativeArray<float3>(MaxBalls * 4, Allocator.Persistent);
             hits = new NativeQueue<int>(Allocator.Persistent);
 
             var brickMesh = new Mesh { name = "Tuglalar" };
@@ -82,8 +100,17 @@ namespace KasayiKir
             grid = new BrickGrid(brickMesh);
             MakeMeshObject("Tuglalar", brickMesh, new Material(unlitMaterial) { mainTexture = ProcTex.BrickAtlas() }, 0);
 
-            ballMesh = BuildBallMesh();
+            trailMesh = BuildQuadMesh("Izler", trailVerts, new Color32(190, 210, 255, 110));
+            MakeMeshObject("Izler", trailMesh, new Material(unlitMaterial) { mainTexture = ProcTex.Trail() }, 9);
+            ballMesh = BuildQuadMesh("Toplar", ballVerts, new Color32(255, 255, 255, 255));
             MakeMeshObject("Toplar", ballMesh, new Material(unlitMaterial) { mainTexture = ProcTex.Circle(32) }, 10);
+
+            shards = new ParticleLayer("Kirintilar", transform, new Material(unlitMaterial) { mainTexture = ProcTex.Square(4) }, 2500, 11);
+            coins = new ParticleLayer("Paralar", transform, new Material(unlitMaterial) { mainTexture = ProcTex.Coin(32) }, 1800, 13) { Gravity = 12f };
+            coins.OnArrive = OnCoinArrived;
+            plusOnes = new FloatTextPool(transform, new Material(unlitMaterial), "+1", 16);
+            sfx = new AudioFx(transform);
+            sfx.PlayMusic("music_world01");
 
             BuildPaddle();
             caps = new CapsuleSystem(transform, new Material(unlitMaterial));
@@ -100,6 +127,8 @@ namespace KasayiKir
             if (vel.IsCreated) vel.Dispose();
             if (lost.IsCreated) lost.Dispose();
             if (ballVerts.IsCreated) ballVerts.Dispose();
+            if (trailVerts.IsCreated) trailVerts.Dispose();
+            Time.timeScale = 1f;
             if (hits.IsCreated) hits.Dispose();
             grid?.Dispose();
         }
@@ -111,7 +140,8 @@ namespace KasayiKir
             screenTop = Mathf.Max(W / cam.aspect, minTop);
             cam.orthographic = true;
             cam.orthographicSize = screenTop * 0.5f;
-            cam.transform.position = new Vector3(W * 0.5f, screenTop * 0.5f, -10f);
+            camBase = new Vector3(W * 0.5f, screenTop * 0.5f, -10f);
+            cam.transform.position = camBase;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color32(11, 18, 48, 255);
             gridTop = screenTop * (1f - HudFrac);
@@ -157,6 +187,12 @@ namespace KasayiKir
             paddleSr.size = new Vector2(paddleHalf * 2f, PaddleH);
 
             caps.Clear();
+            shards.Clear();
+            coins.Clear();
+            plusOnes.Clear();
+            hud.SetGoldOverride(null);
+            Time.timeScale = 1f;
+            shake = 0f;
             ballCount = startBalls;
             for (int i = 0; i < ballCount; i++) { vel[i] = float2.zero; lost[i] = 0; }
             lostCount = brokenCount = bonusGold = 0;
@@ -175,19 +211,38 @@ namespace KasayiKir
         void Update()
         {
             float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
+            sfx.FrameStart();
             HandleInput();
-            if (state == State.Aim)
+            switch (state)
             {
-                for (int k = 0; k < ballCount; k++)
-                    pos[k] = new float2(paddleX + (k - (ballCount - 1) * 0.5f) * 0.15f, paddleY + PaddleH * 0.5f + BallRadius + 0.01f);
+                case State.Aim:
+                    for (int k = 0; k < ballCount; k++)
+                        pos[k] = new float2(paddleX + (k - (ballCount - 1) * 0.5f) * 0.15f, paddleY + PaddleH * 0.5f + BallRadius + 0.01f);
+                    break;
+                case State.Play:
+                    Simulate(dt);
+                    break;
+                case State.Opening:
+                    UpdateOpening(dt);
+                    break;
             }
-            else if (state == State.Play)
-                Simulate(dt);
 
             RenderBalls();
             grid.Upload();
+            shards.Tick(dt);
+            coins.Tick(dt);
+            plusOnes.Tick(dt);
+            UpdateShake(Time.unscaledDeltaTime);
             paddle.position = new Vector3(paddleX, paddleY, 0f);
             hud.Tick(Time.unscaledDeltaTime, ballCount, lostCount, grid.BricksLeft, grid.GoldLeft, grid.GoldTotal, simMs);
+        }
+
+        void UpdateShake(float udt)
+        {
+            if (shake <= 0f) { cam.transform.position = camBase; return; }
+            shake = Mathf.Max(0f, shake - udt * 0.9f);
+            float2 o = rng.NextFloat2Direction() * shake;
+            cam.transform.position = camBase + new Vector3(o.x, o.y, 0f);
         }
 
         void Simulate(float dt)
@@ -223,31 +278,148 @@ namespace KasayiKir
             }
 
             // Kırılan her 3. tuğla yeni bir top doğurur.
+            int shardBricks = 0;
             while (hits.TryDequeue(out int c))
             {
-                if (grid.Break(c) == BrickGrid.Empty) continue;
+                byte kind = grid.Break(c);
+                if (kind == BrickGrid.Empty) continue;
                 brokenCount++;
+                Vector2 cellPos = CellCenter(c);
+                if (kind == BrickGrid.Gold) lastGoldPos = cellPos;
+                if (shardBricks++ < MaxShardBricksPerFrame) BreakShards(cellPos, kind);
+                sfx.Hit();
+                if (brokenCount % 10 == 0) Haptics.Light();
                 sinceBreak = 0f;
                 speedMul = 1f;
                 if (brokenCount % EveryNthSpawns == 0) SpawnFromCell(c);
                 if (rng.NextFloat() < CapsuleChance)
-                {
-                    int col = c % BrickGrid.Cols, row = c / BrickGrid.Cols;
-                    var cp = new Vector2((col + 0.5f) * BrickGrid.CellSize, gridTop - (row + 0.5f) * BrickGrid.CellSize);
-                    caps.Spawn(cp, rng.NextFloat() < Times3Share ? CapsuleSystem.Kind.Times3 : CapsuleSystem.Kind.Plus3);
-                }
+                    caps.Spawn(cellPos, rng.NextFloat() < Times3Share ? CapsuleSystem.Kind.Times3 : CapsuleSystem.Kind.Plus3);
             }
             caps.Tick(dt, paddleX, paddleY + PaddleH * 0.5f, paddleHalf, OnCapsule);
             sw.Stop();
             simMs = sw.Elapsed.TotalMilliseconds;
 
-            if (grid.GoldLeft == 0) EndGame(true);
+            if (state != State.Play) return;
+            if (grid.GoldLeft == 0) BeginOpening();
             else if (ballCount == 0) EndGame(false);
+        }
+
+        Vector2 CellCenter(int c)
+        {
+            int col = c % BrickGrid.Cols, row = c / BrickGrid.Cols;
+            return new Vector2((col + 0.5f) * BrickGrid.CellSize, gridTop - (row + 0.5f) * BrickGrid.CellSize);
+        }
+
+        // Kırılan tuğla kendi renginde 4-6 küçük kareye dağılır.
+        void BreakShards(Vector2 at, byte kind)
+        {
+            Color32 c = kind == BrickGrid.Gold ? new Color32(255, 176, 0, 255) : new Color32(255, 223, 94, 255);
+            int n = 4 + (int)(rng.NextUInt() % 3u);
+            for (int k = 0; k < n; k++)
+            {
+                var v = new Vector2(rng.NextFloat(-2.2f, 2.2f), rng.NextFloat(0.4f, 3.2f));
+                shards.Burst(at + new Vector2(rng.NextFloat(-0.08f, 0.08f), rng.NextFloat(-0.08f, 0.08f)), v,
+                    rng.NextFloat(0.05f, 0.085f), rng.NextFloat(0.3f, 0.55f), c);
+            }
+        }
+
+        // Son altın tuğla: yarım saniye ağır çekim, sonra kasa açılır, paralar fışkırır,
+        // kalan toplar tek tek altına dönüşüp sayaca uçar.
+        void BeginOpening()
+        {
+            state = State.Opening;
+            openPhase = 0;
+            openT = 0f;
+            dragging = false;
+            caps.Clear();
+            ballsAtOpen = ballCount;
+            openS2 = ballCount >= twoStarTarget;
+            openS3 = grid.BricksLeft == 0;
+            openStars = 1 + (openS2 ? 1 : 0) + (openS3 ? 1 : 0);
+            if (levelIndex < bestStars.Length) bestStars[levelIndex] = Mathf.Max(bestStars[levelIndex], openStars);
+            lossStreak = 0;
+            convertedBalls = 0;
+            goldShown = 0;
+            Time.timeScale = 0.3f;
+        }
+
+        void UpdateOpening(float dt)
+        {
+            openT += Time.unscaledDeltaTime;
+            switch (openPhase)
+            {
+                case 0:
+                    Simulate(dt);
+                    if (openT < SlowMoSeconds) return;
+                    Time.timeScale = 1f;
+                    openPhase = 1;
+                    shake = 0.35f;
+                    Haptics.Strong();
+                    sfx.Vault();
+                    for (int k = 0; k < 70; k++)
+                    {
+                        float a = rng.NextFloat(-1.1f, 1.1f), sp = rng.NextFloat(4f, 9f);
+                        coins.Burst(lastGoldPos, new Vector2(math.sin(a), math.cos(a)) * sp, 0.2f, rng.NextFloat(0.9f, 1.4f), new Color32(255, 200, 61, 255));
+                    }
+                    return;
+                case 1:
+                    if (openT < SlowMoSeconds + 0.45f) return;
+                    openPhase = 2;
+                    hud.SetGoldOverride("+0 altın");
+                    Vector2 sp2 = hud.GoldScreenPos;
+                    Vector3 tw = cam.ScreenToWorldPoint(new Vector3(sp2.x, sp2.y, 0f));
+                    coinTarget = new Vector2(tw.x, tw.y);
+                    convertPerSec = Mathf.Max(25f, ballCount / 1.1f);
+                    convertAcc = 0f;
+                    return;
+                case 2:
+                    convertAcc += Time.unscaledDeltaTime * convertPerSec;
+                    int k2 = (int)convertAcc;
+                    convertAcc -= k2;
+                    for (int j = 0; j < k2 && ballCount > 0; j++)
+                    {
+                        ballCount--;
+                        convertedBalls++;
+                        Vector2 from = new Vector2(pos[ballCount].x, pos[ballCount].y);
+                        Vector2 ctrl = (from + coinTarget) * 0.5f + new Vector2(rng.NextFloat(-2.5f, 2.5f), rng.NextFloat(0.5f, 3f));
+                        coins.Home(from, ctrl, coinTarget, 0.16f, rng.NextFloat(0.45f, 0.7f), new Color32(255, 200, 61, 255));
+                    }
+                    if (ballCount == 0) openPhase = 3;
+                    return;
+                default:
+                    if (coins.HomingCount == 0 || openT > 8f) ShowWin();
+                    return;
+            }
+        }
+
+        void OnCoinArrived()
+        {
+            if (state != State.Opening) return;
+            goldShown++;
+            sfx.Coin();
+            hud.SetGoldOverride("+" + Hud.Num(goldShown) + " altın");
+        }
+
+        void ShowWin()
+        {
+            state = State.End;
+            endedAt = Time.time;
+            won = true;
+            hud.SetGoldOverride(null);
+            sfx.Win();
+            int gold = convertedBalls + bonusGold + openStars * 10;
+            hud.ShowMessage("KASA AÇILDI!\n<color=#FFC83D>" + openStars + " / 3 yıldız</color>\n+" + Hud.Num(gold) + " altın\n\n<size=32>" +
+                "1. yıldız: kasa açıldı\n" +
+                "2. yıldız: " + Hud.Num(ballsAtOpen) + " / " + Hud.Num(twoStarTarget) + " top" + (openS2 ? "  (tamam)" : "") + "\n" +
+                "3. yıldız: " + (openS3 ? "bütün tuğlalar kırıldı" : Hud.Num(grid.BricksLeft) + " tuğla kaldı") +
+                "\n\n" + Hud.Num(convertedBalls) + " top altına döndü, yıldız başına 10 altın</size>\n\n<size=36>Sonraki bölüm için dokun</size>");
         }
 
         // +3: raketten 3 top çıkar. x3: ekrandaki her top üçe bölünür (sınırın üstü altın sayılır).
         void OnCapsule(CapsuleSystem.Kind kind, Vector2 at)
         {
+            sfx.Capsule();
+            Haptics.Light();
             float speed = levelSpeed * speedMul;
             if (kind == CapsuleSystem.Kind.Plus3)
             {
@@ -283,11 +455,16 @@ namespace KasayiKir
             float a = rng.NextFloat(-0.45f, 0.45f);
             vel[i] = new float2(math.sin(a), math.cos(a)) * levelSpeed * speedMul;
             lost[i] = 0;
+            if (Time.time - lastPlusOne > 0.08f)
+            {
+                lastPlusOne = Time.time;
+                plusOnes.Spawn(new Vector2(pos[i].x, pos[i].y + 0.15f));
+            }
         }
 
         void StressTest()
         {
-            if (state == State.End) return;
+            if (state == State.End || state == State.Opening) return;
             if (state == State.Aim) Launch(new float2(0f, 1f));
             float speed = levelSpeed * speedMul;
             for (int k = 0; k < 1000 && ballCount < MaxBalls; k++)
@@ -314,6 +491,7 @@ namespace KasayiKir
             hud.ShowHint(null);
             sinceBreak = 0f;
             state = State.Play;
+            sfx.Launch();
         }
 
         void EndGame(bool win)
@@ -323,29 +501,14 @@ namespace KasayiKir
             endedAt = Time.time;
             caps.Clear();
             won = win;
-            if (win)
-            {
-                bool s2 = ballCount >= twoStarTarget;
-                bool s3 = grid.BricksLeft == 0;
-                int stars = 1 + (s2 ? 1 : 0) + (s3 ? 1 : 0);
-                if (levelIndex < bestStars.Length) bestStars[levelIndex] = Mathf.Max(bestStars[levelIndex], stars);
-                lossStreak = 0;
-                int gold = ballCount + bonusGold + stars * 10;
-                hud.ShowMessage("KASA AÇILDI!\n<color=#FFC83D>" + stars + " / 3 yıldız</color>\n+" + Hud.Num(gold) + " altın\n\n<size=32>" +
-                    "1. yıldız: kasa açıldı\n" +
-                    "2. yıldız: " + Hud.Num(ballCount) + " / " + Hud.Num(twoStarTarget) + " top" + (s2 ? "  (tamam)" : "") + "\n" +
-                    "3. yıldız: " + (s3 ? "bütün tuğlalar kırıldı" : Hud.Num(grid.BricksLeft) + " tuğla kaldı") +
-                    "\n\n" + Hud.Num(ballCount) + " top altına döndü, yıldız başına 10 altın</size>\n\n<size=36>Sonraki bölüm için dokun</size>");
-            }
-            else
-            {
-                lossStreak++;
-                int pct = grid.GoldTotal == 0 ? 0 : Mathf.RoundToInt(100f * (grid.GoldTotal - grid.GoldLeft) / grid.GoldTotal);
-                string gift = lossStreak >= GiftAfterLosses
-                    ? "\n<size=34><color=#FFD66B>Sonraki denemede hediye: +3 top ve geniş raket</color></size>"
-                    : "";
-                hud.ShowMessage("Toplar bitti\nKasa %" + pct + " açıldı" + gift + "\n\n<size=36>Yeniden denemek için dokun</size>");
-            }
+            lossStreak++;
+            sfx.Lose();
+            Haptics.Medium();
+            int pct = grid.GoldTotal == 0 ? 0 : Mathf.RoundToInt(100f * (grid.GoldTotal - grid.GoldLeft) / grid.GoldTotal);
+            string gift = lossStreak >= GiftAfterLosses
+                ? "\n<size=34><color=#FFD66B>Sonraki denemede hediye: +3 top ve geniş raket</color></size>"
+                : "";
+            hud.ShowMessage("Toplar bitti\nKasa %" + pct + " açıldı" + gift + "\n\n<size=36>Yeniden denemek için dokun</size>");
         }
 
         void HandleInput()
@@ -383,6 +546,10 @@ namespace KasayiKir
                     if (aiming && (up || !held)) Launch(aimDir);
                     break;
 
+                case State.Opening:
+                    if (openPhase != 0) break;
+                    goto case State.Play;
+
                 case State.Play:
                     // Parmak ekranın her yerinde; raket parmakla aynı miktarda kayar.
                     if (down) { dragging = true; lastPointerX = w.x; }
@@ -402,18 +569,26 @@ namespace KasayiKir
 
         void RenderBalls()
         {
-            new BallMeshJob { Pos = pos, Verts = ballVerts, Count = ballCount, Half = BallRadius * 1.25f }
-                .Schedule(MaxBalls, 128).Complete();
+            var h1 = new BallMeshJob { Pos = pos, Verts = ballVerts, Count = ballCount, Half = BallRadius * 1.25f }
+                .Schedule(MaxBalls, 128);
+            var h2 = new TrailMeshJob
+            {
+                Pos = pos, Vel = vel, Verts = trailVerts, Count = state == State.Aim ? 0 : ballCount,
+                HalfWidth = BallRadius * 0.9f, MaxLength = 0.38f, LengthPerSpeed = 0.035f
+            }.Schedule(MaxBalls, 128);
+            JobHandle.CombineDependencies(h1, h2).Complete();
+            trailMesh.SetVertices(trailVerts, 0, trailVerts.Length,
+                MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers);
             ballMesh.SetVertices(ballVerts, 0, ballVerts.Length,
                 MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers);
         }
 
-        Mesh BuildBallMesh()
+        Mesh BuildQuadMesh(string name, NativeArray<float3> verts, Color32 color)
         {
-            var m = new Mesh { name = "Toplar" };
+            var m = new Mesh { name = name };
             m.MarkDynamic();
             int vc = MaxBalls * 4;
-            m.SetVertices(ballVerts);
+            m.SetVertices(verts);
             var uv = new Vector2[vc];
             var col = new Color32[vc];
             var idx = new int[MaxBalls * 6];
@@ -422,7 +597,7 @@ namespace KasayiKir
                 int v = i * 4, t = i * 6;
                 uv[v] = new Vector2(0f, 0f); uv[v + 1] = new Vector2(0f, 1f);
                 uv[v + 2] = new Vector2(1f, 1f); uv[v + 3] = new Vector2(1f, 0f);
-                for (int k = 0; k < 4; k++) col[v + k] = new Color32(255, 255, 255, 255);
+                for (int k = 0; k < 4; k++) col[v + k] = color;
                 idx[t] = v; idx[t + 1] = v + 1; idx[t + 2] = v + 2;
                 idx[t + 3] = v; idx[t + 4] = v + 2; idx[t + 5] = v + 3;
             }

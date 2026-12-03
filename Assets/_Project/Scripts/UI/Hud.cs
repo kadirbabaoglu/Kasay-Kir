@@ -18,6 +18,7 @@ namespace KasayiKir
         readonly GameObject msgPanel;
         float acc;
         int frames;
+        string goldOverride;
 
         public Hud(System.Action onStress, System.Action onPrev, System.Action onNext)
         {
@@ -86,6 +87,24 @@ namespace KasayiKir
 
         public void SetLevel(string label) => levelT.text = label;
 
+        // Kasa açılırken altın sayacı "+N altın" gösterir; null verilince normale döner.
+        public void SetGoldOverride(string text)
+        {
+            goldOverride = text;
+            if (text != null) goldT.text = text;
+        }
+
+        public Vector2 GoldScreenPos
+        {
+            get
+            {
+                var rt = goldT.rectTransform;
+                var corners = new Vector3[4];
+                rt.GetWorldCorners(corners);
+                return new Vector2(corners[0].x + 60f, (corners[0].y + corners[1].y) * 0.5f);
+            }
+        }
+
         public void ShowMessage(string m)
         {
             msgPanel.SetActive(m != null);
@@ -109,7 +128,7 @@ namespace KasayiKir
             topT.text = Counter("TOP", balls, "#FFFFFF");
             lostT.text = Counter("KAYIP", lost, "#FF8A7A");
             leftT.text = Counter("KALAN TUĞLA", left, "#FFE27A");
-            goldT.text = Num(goldLeft) + " altın tuğla kaldı";
+            goldT.text = goldOverride ?? Num(goldLeft) + " altın tuğla kaldı";
             goldFill.anchorMax = new Vector2(goldTotal == 0 ? 0f : (goldTotal - goldLeft) / (float)goldTotal, 1f);
             perfT.text = "FPS " + Mathf.RoundToInt(fps) + "   ·   top hesabı " +
                          simMs.ToString("0.00", CultureInfo.InvariantCulture) + " ms";

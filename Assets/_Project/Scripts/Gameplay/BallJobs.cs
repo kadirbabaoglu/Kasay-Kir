@@ -102,4 +102,37 @@ namespace KasayiKir
             }
         }
     }
+
+    // Topların arkasındaki kısa, soluk iz: hız yönünde uzanan bir dörtgen.
+    [BurstCompile]
+    public struct TrailMeshJob : IJobParallelFor
+    {
+        [ReadOnly] public NativeArray<float2> Pos;
+        [ReadOnly] public NativeArray<float2> Vel;
+        [NativeDisableParallelForRestriction] public NativeArray<float3> Verts;
+        public int Count;
+        public float HalfWidth, MaxLength, LengthPerSpeed;
+
+        public void Execute(int i)
+        {
+            int v = i * 4;
+            if (i >= Count)
+            {
+                Verts[v] = float3.zero; Verts[v + 1] = float3.zero;
+                Verts[v + 2] = float3.zero; Verts[v + 3] = float3.zero;
+                return;
+            }
+            float2 vel = Vel[i];
+            float sp = math.length(vel);
+            float2 dir = sp > 1e-4f ? vel / sp : new float2(0f, 1f);
+            float len = math.min(MaxLength, sp * LengthPerSpeed);
+            float2 head = Pos[i];
+            float2 tail = head - dir * len;
+            float2 n = new float2(-dir.y, dir.x) * HalfWidth;
+            Verts[v] = new float3(tail - n, 0f);
+            Verts[v + 1] = new float3(tail + n, 0f);
+            Verts[v + 2] = new float3(head + n, 0f);
+            Verts[v + 3] = new float3(head - n, 0f);
+        }
+    }
 }
