@@ -8,8 +8,9 @@ using UnityEngine.Rendering;
 namespace KasayiKir
 {
     // Oyun çekirdeği: raket, nişan, toplar, tuğla ızgarası, +1 top kuralı, kayıp, sayaçlar,
-    // PNG'den bölüm, kazanma/kaybetme, yıldızlar, uyarlanan zorluk, kapsüller ve his
-    // (parçacık, iz, +1 yazısı, ağır çekimle kasa açılışı, ses, müzik, titreşim).
+    // PNG'den bölüm, kazanma/kaybetme, yıldızlar, uyarlanan zorluk, kapsüller, his
+    // (parçacık, iz, +1 yazısı, ağır çekimle kasa açılışı, ses, müzik, titreşim),
+    // hazırlık güçleri, duraklatma ve kayıt. Ekranları GameUi kurar.
     // Toplar genel fizik motorunu kullanmaz; konum/hız dizileri Burst + Jobs ile ilerler.
     public class GameController : MonoBehaviour
     {
@@ -23,7 +24,7 @@ namespace KasayiKir
         const float BallRadius = 0.06f;
         const float MaxBounce = 60f * Mathf.Deg2Rad;
         const float PaddleH = 0.22f;
-        const float HudFrac = 0.145f;
+        const float ShieldSeconds = 8f;
         const int GiftAfterLosses = 3;
         const float CapsuleChance = 0.006f;   // kırılan tuğla başına kapsül olasılığı
         const float Times3Share = 0.25f;      // kapsüllerin ne kadarı x3
@@ -31,11 +32,11 @@ namespace KasayiKir
         const int MaxShardBricksPerFrame = 40;
         const float SlowMoSeconds = 0.5f;
 
-        enum State { Aim, Play, Opening, End }
+        enum State { Menu, Aim, Play, Opening, End }
 
-        State state;
+        State state = State.Menu;
         Camera cam;
-        float screenTop, gridTop, paddleY, paddleX, paddleHalf;
+        float screenTop, gridTop, paddleY, paddleX, paddleHalf, hudFrac = 0.145f;
 
         BrickGrid grid;
         NativeArray<float2> pos, vel;
@@ -43,18 +44,20 @@ namespace KasayiKir
         NativeArray<float3> ballVerts;
         NativeQueue<int> hits;
         int ballCount, lostCount, brokenCount, bonusGold;
-        float speedMul = 1f, sinceBreak, endedAt;
+        float speedMul = 1f, sinceBreak;
         float levelSpeed = 10f;
         int levelIndex, lossStreak, startBalls = 1, twoStarTarget;
-        bool won;
-        int[] bestStars = new int[0];
         Unity.Mathematics.Random rng;
 
         Mesh ballMesh;
         Transform paddle;
         SpriteRenderer paddleSr;
         LineRenderer aimLine;
-        Hud hud;
+        GameUi ui;
+        Transform field;
+        bool paused, shieldPending;
+        float savedTimeScale = 1f, shieldLeft, shieldY;
+        SpriteRenderer shieldSr;
         CapsuleSystem caps;
         AudioFx sfx;
         ParticleLayer shards, coins;
@@ -81,11 +84,17 @@ namespace KasayiKir
         {
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 0;
+            SaveSystem.Load();
+            Loc.Init(SaveSystem.Data.language);
             if (unlitMaterial == null)
                 unlitMaterial = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default"));
 
             cam = Camera.main;
             SetupCamera();
+            // Oyun alanındaki her şey "Saha" altında; menü ve haritada kapatılır.
+            field = new GameObject("Saha").transform;
+            field.SetParent(transform, false);
+            field.gameObject.SetActive(false);
             rng = new Unity.Mathematics.Random(20261203u);
 
             pos = new NativeArray<float2>(MaxBalls, Allocator.Persistent);
@@ -105,20 +114,19 @@ namespace KasayiKir
             ballMesh = BuildQuadMesh("Toplar", ballVerts, new Color32(255, 255, 255, 255));
             MakeMeshObject("Toplar", ballMesh, new Material(unlitMaterial) { mainTexture = ProcTex.Circle(32) }, 10);
 
-            shards = new ParticleLayer("Kirintilar", transform, new Material(unlitMaterial) { mainTexture = ProcTex.Square(4) }, 2500, 11);
-            coins = new ParticleLayer("Paralar", transform, new Material(unlitMaterial) { mainTexture = ProcTex.Coin(32) }, 1800, 13) { Gravity = 12f };
+            shards = new ParticleLayer("Kirintilar", field, new Material(unlitMaterial) { mainTexture = ProcTex.Square(4) }, 2500, 11);
+            coins = new ParticleLayer("Paralar", field, new Material(unlitMaterial) { mainTexture = ProcTex.Coin(32) }, 1800, 13) { Gravity = 12f };
             coins.OnArrive = OnCoinArrived;
-            plusOnes = new FloatTextPool(transform, new Material(unlitMaterial), "+1", 16);
+            plusOnes = new FloatTextPool(field, new Material(unlitMaterial), "+1", 16);
             sfx = new AudioFx(transform);
             sfx.PlayMusic("music_world01");
 
             BuildPaddle();
-            caps = new CapsuleSystem(transform, new Material(unlitMaterial));
+            caps = new CapsuleSystem(field, new Material(unlitMaterial));
             BuildAimLine();
             BuildFrame();
-            hud = new Hud(StressTest, () => StartLevel(levelIndex - 1, true), () => StartLevel(levelIndex + 1, true));
-            if (world != null) bestStars = new int[world.levels.Length];
-            StartLevel(0, true);
+            BuildShield();
+            ui = new GameUi(this);
         }
 
         void OnDestroy()
@@ -129,6 +137,7 @@ namespace KasayiKir
             if (ballVerts.IsCreated) ballVerts.Dispose();
             if (trailVerts.IsCreated) trailVerts.Dispose();
             Time.timeScale = 1f;
+            SaveSystem.Save();
             if (hits.IsCreated) hits.Dispose();
             grid?.Dispose();
         }
@@ -136,7 +145,8 @@ namespace KasayiKir
         void SetupCamera()
         {
             // Ekran genişliği 10 birim; ızgara 15 birim yüksek. Kısa ekranlarda yanlarda boşluk kalır.
-            float minTop = (BrickGrid.Rows * BrickGrid.CellSize + 2.2f) / (1f - HudFrac - 0.075f);
+            hudFrac = Mathf.Clamp(GameUi.HudFraction(), 0.145f, 0.22f);
+            float minTop = (BrickGrid.Rows * BrickGrid.CellSize + 2.2f) / (1f - hudFrac - 0.075f);
             screenTop = Mathf.Max(W / cam.aspect, minTop);
             cam.orthographic = true;
             cam.orthographicSize = screenTop * 0.5f;
@@ -144,13 +154,11 @@ namespace KasayiKir
             cam.transform.position = camBase;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color32(11, 18, 48, 255);
-            gridTop = screenTop * (1f - HudFrac);
+            gridTop = screenTop * (1f - hudFrac);
             paddleY = screenTop * 0.075f;
         }
 
-        int LevelCount => world != null && world.levels != null ? world.levels.Length : 0;
-
-        void StartLevel(int index, bool resetStreak)
+        void StartLevel(int index, bool resetStreak, bool plus5 = false, bool shield = false, bool wide = false)
         {
             int n = LevelCount;
             bool gift = false;
@@ -171,7 +179,7 @@ namespace KasayiKir
                 levelSpeed = lv.ballSpeed > 0f ? lv.ballSpeed : world.defaultBallSpeed;
                 startBalls = Mathf.Clamp(lv.startBalls, 1, 20);
                 twoStarTarget = lv.twoStarBalls;
-                label = world.worldNumber + "-" + (index + 1) + (lv.boss ? " P" : "");
+                label = Loc.F("levelN", LevelLabel(index));
             }
             else
             {
@@ -179,10 +187,12 @@ namespace KasayiKir
                 levelSpeed = 10f;
                 startBalls = 1;
                 twoStarTarget = 100;
-                label = "Deneme";
+                label = "Test";
             }
 
-            if (gift) { startBalls += 3; paddlePct *= 1.5f; }
+            if (gift) startBalls += 3;
+            if (plus5) startBalls += 5;
+            if (gift || wide) paddlePct *= 1.5f;
             paddleHalf = W * paddlePct * 0.005f;
             paddleSr.size = new Vector2(paddleHalf * 2f, PaddleH);
 
@@ -190,9 +200,13 @@ namespace KasayiKir
             shards.Clear();
             coins.Clear();
             plusOnes.Clear();
-            hud.SetGoldOverride(null);
+            ui?.SetGoldOverride(null);
+            paused = false;
             Time.timeScale = 1f;
             shake = 0f;
+            shieldLeft = 0f;
+            shieldPending = shield;
+            shieldSr.enabled = shield;
             ballCount = startBalls;
             for (int i = 0; i < ballCount; i++) { vel[i] = float2.zero; lost[i] = 0; }
             lostCount = brokenCount = bonusGold = 0;
@@ -201,15 +215,21 @@ namespace KasayiKir
             paddleX = W * 0.5f;
             aiming = dragging = false;
             aimLine.enabled = false;
-            won = false;
             state = State.Aim;
-            hud.SetLevel(label);
-            hud.ShowMessage(null);
-            hud.ShowHint(gift ? "Hediye: +3 top ve geniş raket!\nBasılı tut, nişan al, bırak" : "Basılı tut, nişan al, bırak");
+            ui?.SetLevel(label);
+            ui?.ShowHint(gift ? Loc.T("hintGift") + "\n" + Loc.T("hint") : Loc.T("hint"));
         }
 
         void Update()
         {
+            var kb = Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) ui.Back();   // Android geri tuşu
+            if (state == State.Menu || paused)
+            {
+                ui.Tick(Time.unscaledDeltaTime, ballCount, lostCount, grid.BricksLeft, grid.GoldLeft, grid.GoldTotal, simMs);
+                return;
+            }
+
             float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
             sfx.FrameStart();
             HandleInput();
@@ -234,7 +254,7 @@ namespace KasayiKir
             plusOnes.Tick(dt);
             UpdateShake(Time.unscaledDeltaTime);
             paddle.position = new Vector3(paddleX, paddleY, 0f);
-            hud.Tick(Time.unscaledDeltaTime, ballCount, lostCount, grid.BricksLeft, grid.GoldLeft, grid.GoldTotal, simMs);
+            ui.Tick(Time.unscaledDeltaTime, ballCount, lostCount, grid.BricksLeft, grid.GoldLeft, grid.GoldTotal, simMs);
         }
 
         void UpdateShake(float udt)
@@ -259,6 +279,7 @@ namespace KasayiKir
                 Dt = dt, Speed = speed, Radius = BallRadius, Cell = BrickGrid.CellSize, GridTop = gridTop,
                 Width = W, CeilingY = gridTop, PaddleX = paddleX, PaddleTop = paddleY + PaddleH * 0.5f,
                 PaddleHalf = paddleHalf, LoseY = -0.2f, MaxBounce = MaxBounce,
+                ShieldY = shieldLeft > 0f ? shieldY : -100f,
                 Cols = BrickGrid.Cols, Rows = BrickGrid.Rows, Substeps = sub
             }.Schedule(ballCount, 32).Complete();
 
@@ -296,6 +317,13 @@ namespace KasayiKir
                     caps.Spawn(cellPos, rng.NextFloat() < Times3Share ? CapsuleSystem.Kind.Times3 : CapsuleSystem.Kind.Plus3);
             }
             caps.Tick(dt, paddleX, paddleY + PaddleH * 0.5f, paddleHalf, OnCapsule);
+            if (shieldLeft > 0f)
+            {
+                // Kalkanın son 2 saniyesi yanıp söner.
+                shieldLeft -= dt;
+                shieldSr.enabled = shieldLeft > 2f || Mathf.Repeat(shieldLeft, 0.3f) > 0.12f;
+                if (shieldLeft <= 0f) shieldSr.enabled = false;
+            }
             sw.Stop();
             simMs = sw.Elapsed.TotalMilliseconds;
 
@@ -332,11 +360,12 @@ namespace KasayiKir
             openT = 0f;
             dragging = false;
             caps.Clear();
+            shieldLeft = 0f;
+            shieldSr.enabled = false;
             ballsAtOpen = ballCount;
             openS2 = ballCount >= twoStarTarget;
             openS3 = grid.BricksLeft == 0;
             openStars = 1 + (openS2 ? 1 : 0) + (openS3 ? 1 : 0);
-            if (levelIndex < bestStars.Length) bestStars[levelIndex] = Mathf.Max(bestStars[levelIndex], openStars);
             lossStreak = 0;
             convertedBalls = 0;
             goldShown = 0;
@@ -365,8 +394,8 @@ namespace KasayiKir
                 case 1:
                     if (openT < SlowMoSeconds + 0.45f) return;
                     openPhase = 2;
-                    hud.SetGoldOverride("+0 altın");
-                    Vector2 sp2 = hud.GoldScreenPos;
+                    ui.SetGoldOverride(Loc.F("goldPlus", 0));
+                    Vector2 sp2 = ui.GoldScreenPos;
                     Vector3 tw = cam.ScreenToWorldPoint(new Vector3(sp2.x, sp2.y, 0f));
                     coinTarget = new Vector2(tw.x, tw.y);
                     convertPerSec = Mathf.Max(25f, ballCount / 1.1f);
@@ -397,22 +426,27 @@ namespace KasayiKir
             if (state != State.Opening) return;
             goldShown++;
             sfx.Coin();
-            hud.SetGoldOverride("+" + Hud.Num(goldShown) + " altın");
+            ui.SetGoldOverride(Loc.F("goldPlus", GameUi.Num(goldShown)));
         }
 
+        // Kazanınca: altın, yıldız ve sonraki bölümün kilidi kaydedilir, sonuç penceresi açılır.
         void ShowWin()
         {
             state = State.End;
-            endedAt = Time.time;
-            won = true;
-            hud.SetGoldOverride(null);
+            ui.SetGoldOverride(null);
             sfx.Win();
             int gold = convertedBalls + bonusGold + openStars * 10;
-            hud.ShowMessage("KASA AÇILDI!\n<color=#FFC83D>" + openStars + " / 3 yıldız</color>\n+" + Hud.Num(gold) + " altın\n\n<size=32>" +
-                "1. yıldız: kasa açıldı\n" +
-                "2. yıldız: " + Hud.Num(ballsAtOpen) + " / " + Hud.Num(twoStarTarget) + " top" + (openS2 ? "  (tamam)" : "") + "\n" +
-                "3. yıldız: " + (openS3 ? "bütün tuğlalar kırıldı" : Hud.Num(grid.BricksLeft) + " tuğla kaldı") +
-                "\n\n" + Hud.Num(convertedBalls) + " top altına döndü, yıldız başına 10 altın</size>\n\n<size=36>Sonraki bölüm için dokun</size>");
+            var d = SaveSystem.Data;
+            int g = GlobalIndex(levelIndex);
+            d.gold += gold;
+            d.stars[g] = Mathf.Max(d.stars[g], openStars);
+            d.unlockedLevel = Mathf.Max(d.unlockedLevel, g + 1);
+            SaveSystem.Save();
+            ui.ShowWin(new WinInfo
+            {
+                stars = openStars, ballsAtOpen = ballsAtOpen, target = twoStarTarget, bricksLeft = grid.BricksLeft,
+                converted = convertedBalls, gold = gold, s2 = openS2, s3 = openS3
+            });
         }
 
         // +3: raketten 3 top çıkar. x3: ekrandaki her top üçe bölünür (sınırın üstü altın sayılır).
@@ -462,9 +496,9 @@ namespace KasayiKir
             }
         }
 
-        void StressTest()
+        public void StressTest()
         {
-            if (state == State.End || state == State.Opening) return;
+            if (state != State.Aim && state != State.Play) return;
             if (state == State.Aim) Launch(new float2(0f, 1f));
             float speed = levelSpeed * speedMul;
             for (int k = 0; k < 1000 && ballCount < MaxBalls; k++)
@@ -488,7 +522,8 @@ namespace KasayiKir
             }
             aiming = false;
             aimLine.enabled = false;
-            hud.ShowHint(null);
+            ui.ShowHint(null);
+            if (shieldPending) { shieldLeft = ShieldSeconds; shieldPending = false; }
             sinceBreak = 0f;
             state = State.Play;
             sfx.Launch();
@@ -498,17 +533,14 @@ namespace KasayiKir
         {
             state = State.End;
             dragging = false;
-            endedAt = Time.time;
             caps.Clear();
-            won = win;
+            shieldLeft = 0f;
+            shieldSr.enabled = false;
             lossStreak++;
             sfx.Lose();
             Haptics.Medium();
             int pct = grid.GoldTotal == 0 ? 0 : Mathf.RoundToInt(100f * (grid.GoldTotal - grid.GoldLeft) / grid.GoldTotal);
-            string gift = lossStreak >= GiftAfterLosses
-                ? "\n<size=34><color=#FFD66B>Sonraki denemede hediye: +3 top ve geniş raket</color></size>"
-                : "";
-            hud.ShowMessage("Toplar bitti\nKasa %" + pct + " açıldı" + gift + "\n\n<size=36>Yeniden denemek için dokun</size>");
+            ui.ShowLose(pct, lossStreak >= GiftAfterLosses);
         }
 
         void HandleInput()
@@ -521,7 +553,15 @@ namespace KasayiKir
             bool held = p.press.isPressed;
             bool up = p.press.wasReleasedThisFrame;
 
-            if (down && hud.IsOverButton(sp)) ignorePress = true;
+            // Açık pencere varken dokunuş oyuna gitmez; pencere kapanınca parmak kalkana kadar beklenir.
+            if (ui.Blocking)
+            {
+                aiming = dragging = false;
+                aimLine.enabled = false;
+                ignorePress = held;
+                return;
+            }
+            if (down && ui.IsOverHudButton(sp)) ignorePress = true;
             if (ignorePress)
             {
                 if (!held || up) ignorePress = false;
@@ -559,10 +599,6 @@ namespace KasayiKir
                         lastPointerX = w.x;
                     }
                     if (up || !held) dragging = false;
-                    break;
-
-                case State.End:
-                    if (down && Time.time - endedAt > 0.6f) StartLevel(won ? levelIndex + 1 : levelIndex, false);
                     break;
             }
         }
@@ -611,7 +647,7 @@ namespace KasayiKir
         void MakeMeshObject(string name, Mesh mesh, Material mat, int order)
         {
             var go = new GameObject(name);
-            go.transform.SetParent(transform, false);
+            go.transform.SetParent(field, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = mat;
@@ -623,7 +659,7 @@ namespace KasayiKir
         void BuildPaddle()
         {
             var go = new GameObject("Raket");
-            go.transform.SetParent(transform, false);
+            go.transform.SetParent(field, false);
             paddle = go.transform;
             var sr = go.AddComponent<SpriteRenderer>();
             paddleSr = sr;
@@ -642,7 +678,7 @@ namespace KasayiKir
         void BuildAimLine()
         {
             var go = new GameObject("NisanCizgisi");
-            go.transform.SetParent(transform, false);
+            go.transform.SetParent(field, false);
             aimLine = go.AddComponent<LineRenderer>();
             aimLine.sharedMaterial = new Material(unlitMaterial);
             aimLine.positionCount = 2;
@@ -654,6 +690,110 @@ namespace KasayiKir
             aimLine.sortingOrder = 8;
             aimLine.enabled = false;
         }
+
+        // Kalkan çizgisi: raketin altında, düşen topları geri yollar (hazırlık gücü).
+        void BuildShield()
+        {
+            var go = new GameObject("Kalkan");
+            go.transform.SetParent(field, false);
+            shieldY = paddleY - PaddleH * 0.5f - 0.3f;
+            go.transform.position = new Vector3(W * 0.5f, shieldY, 0f);
+            go.transform.localScale = new Vector3(W, 0.07f, 1f);
+            shieldSr = go.AddComponent<SpriteRenderer>();
+            shieldSr.sprite = Sprite.Create(ProcTex.Square(4), new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f, 0, SpriteMeshType.FullRect);
+            shieldSr.sharedMaterial = new Material(unlitMaterial);
+            shieldSr.color = new Color32(76, 195, 255, 230);
+            shieldSr.sortingOrder = 4;
+            shieldSr.enabled = false;
+        }
+
+        // ---------- arayüzün kullandığı işlemler ----------
+        public int WorldNumber => world != null ? world.worldNumber : 1;
+        public int LevelCount => world != null && world.levels != null ? world.levels.Length : 0;
+        public bool IsPaused => paused;
+        int GlobalIndex(int index) => (WorldNumber - 1) * 30 + index;
+        public string LevelLabel(int index) => WorldNumber + "-" + (index + 1);
+        public bool IsBoss(int index) => index >= 0 && index < LevelCount && world.levels[index].boss;
+        public int TwoStarTarget(int index) => index >= 0 && index < LevelCount ? world.levels[index].twoStarBalls : 100;
+
+        // Ana menüdeki OYNA: açılmış son bölüm.
+        public int NextLevelIndex =>
+            LevelCount == 0 ? 0 : Mathf.Clamp(SaveSystem.Data.unlockedLevel - (WorldNumber - 1) * 30, 0, LevelCount - 1);
+
+        public void PlayLevel(int index, bool plus5, bool shield, bool wide)
+        {
+            field.gameObject.SetActive(true);
+            StartLevel(index, false, plus5, shield, wide);
+        }
+
+        public void Restart() => StartLevel(levelIndex, false);
+
+        public void NextLevel()
+        {
+            int next = levelIndex + 1;
+            if (next >= LevelCount)
+            {
+                QuitLevel();
+                ui.ShowMap(WorldNumber);
+                ui.Toast(Loc.T("worldDone"));
+                return;
+            }
+            StartLevel(next, false);   // yeni bölüm, hazırlık penceresinin arkasında görünür
+            ui.ShowPreLevel(next);
+        }
+
+        public void Pause()
+        {
+            if (paused || state == State.Menu) return;
+            paused = true;
+            savedTimeScale = Time.timeScale;
+            Time.timeScale = 0f;
+            aiming = dragging = false;
+            aimLine.enabled = false;
+        }
+
+        public void Resume()
+        {
+            if (!paused) return;
+            paused = false;
+            Time.timeScale = savedTimeScale;
+        }
+
+        public void QuitLevel()
+        {
+            paused = false;
+            Time.timeScale = 1f;
+            state = State.Menu;
+            caps.Clear();
+            shards.Clear();
+            coins.Clear();
+            plusOnes.Clear();
+            shieldLeft = 0f;
+            ui?.SetGoldOverride(null);
+            SaveSystem.Save();
+        }
+
+        public void OnScreenChanged(bool inGame)
+        {
+            if (!inGame && state != State.Menu) QuitLevel();
+            field.gameObject.SetActive(inGame);
+        }
+
+        public void ApplySettings() => sfx.RefreshMusic();
+
+        // Uygulama arka plana giderse oyun duraklar ve kayıt yazılır.
+        void OnApplicationPause(bool pausing)
+        {
+            if (!pausing) return;
+            if (ui != null && !ui.Blocking && !paused && (state == State.Aim || state == State.Play || state == State.Opening))
+            {
+                Pause();
+                ui.OpenPause();
+            }
+            SaveSystem.Save();
+        }
+
+        void OnApplicationQuit() => SaveSystem.Save();
 
         void BuildFrame()
         {
@@ -671,7 +811,7 @@ namespace KasayiKir
             void Bar(string n, Vector2 center, Vector2 size, Color32 color)
             {
                 var go = new GameObject(n);
-                go.transform.SetParent(transform, false);
+                go.transform.SetParent(field, false);
                 go.transform.position = center;
                 go.transform.localScale = new Vector3(size.x, size.y, 1f);
                 var sr = go.AddComponent<SpriteRenderer>();

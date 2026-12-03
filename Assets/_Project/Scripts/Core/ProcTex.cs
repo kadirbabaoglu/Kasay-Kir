@@ -201,6 +201,60 @@ namespace KasayiKir
             return t;
         }
 
+        // Arayüz için düz beyaz yuvarlak köşeli kare (9 dilim olarak kullanılır).
+        public static Texture2D RoundRectFlat(int s, float rad)
+        {
+            var t = New(s, s);
+            var px = new Color32[s * s];
+            for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                float a = RoundAlpha(x + 0.5f, y + 0.5f, 0f, 0f, s, s, rad);
+                px[y * s + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+            }
+            t.SetPixels32(px);
+            t.Apply(false, true);
+            return t;
+        }
+
+        // Beş köşeli tombul yıldız; kenarlar 4x4 örnekle yumuşatılır.
+        public static Texture2D Star(int s)
+        {
+            var t = New(s, s);
+            var px = new Color32[s * s];
+            var vx = new float[10];
+            var vy = new float[10];
+            float c = s * 0.5f, R = s * 0.48f, r = R * 0.5f, shift = -0.095f * R;
+            for (int i = 0; i < 10; i++)
+            {
+                float a = Mathf.PI * 0.5f + i * Mathf.PI / 5f;
+                float rr = i % 2 == 0 ? R : r;
+                vx[i] = c + Mathf.Cos(a) * rr;
+                vy[i] = c + Mathf.Sin(a) * rr + shift;
+            }
+            for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                int n = 0;
+                for (int sy = 0; sy < 4; sy++)
+                for (int sx = 0; sx < 4; sx++)
+                    if (Inside(x + (sx + 0.5f) * 0.25f, y + (sy + 0.5f) * 0.25f, vx, vy)) n++;
+                px[y * s + x] = new Color32(255, 255, 255, (byte)(n * 255 / 16));
+            }
+            t.SetPixels32(px);
+            t.Apply(false, true);
+            return t;
+        }
+
+        static bool Inside(float x, float y, float[] vx, float[] vy)
+        {
+            bool inside = false;
+            for (int i = 0, j = vx.Length - 1; i < vx.Length; j = i++)
+                if ((vy[i] > y) != (vy[j] > y) && x < (vx[j] - vx[i]) * (y - vy[i]) / (vy[j] - vy[i]) + vx[i])
+                    inside = !inside;
+            return inside;
+        }
+
         public static Texture2D Square(int s)
         {
             var t = New(s, s);

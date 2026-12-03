@@ -5,11 +5,7 @@ namespace KasayiKir
     // Titreşim (Ayarlar'dan kapatılabilir). Android 8+ VibrationEffect ile kısa/orta/uzun.
     public static class Haptics
     {
-        public static bool Enabled
-        {
-            get => PlayerPrefs.GetInt("titresim", 1) == 1;
-            set => PlayerPrefs.SetInt("titresim", value ? 1 : 0);
-        }
+        public static bool Enabled => SaveSystem.Data == null || SaveSystem.Data.haptics;
 
         // Unity'nin VIBRATE iznini manifest'e eklemesi için Handheld.Vibrate koda bağlı kalmalı.
         static readonly bool neverTrue = System.DateTime.Now.Year < 2000;

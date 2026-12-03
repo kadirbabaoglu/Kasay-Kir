@@ -5,17 +5,9 @@ namespace KasayiKir
     // Efekt sesleri (aynı anda en çok 20 ses) ve müzik. Müzik ve efekt ayrı ayrı kapatılabilir.
     public sealed class AudioFx
     {
-        public static bool MusicOn
-        {
-            get => PlayerPrefs.GetInt("muzik", 1) == 1;
-            set => PlayerPrefs.SetInt("muzik", value ? 1 : 0);
-        }
-
-        public static bool SfxOn
-        {
-            get => PlayerPrefs.GetInt("efekt", 1) == 1;
-            set => PlayerPrefs.SetInt("efekt", value ? 1 : 0);
-        }
+        // Ayarlar kayıt dosyasından okunur (Ayarlar penceresi değiştirir).
+        public static bool MusicOn => SaveSystem.Data == null || SaveSystem.Data.music;
+        public static bool SfxOn => SaveSystem.Data == null || SaveSystem.Data.sfx;
 
         const int Voices = 20;
         readonly AudioSource[] voices = new AudioSource[Voices];
@@ -23,7 +15,7 @@ namespace KasayiKir
         readonly AudioClip tick, coin, vault, win, lose, capsule, launch;
         int next, hitsThisFrame;
         float combo = 1f, lastHit = -10f, lastCoin = -10f, coinPitch = 1f;
-        readonly bool sfxOn;
+        string musicName;
 
         public AudioFx(Transform parent)
         {
@@ -42,7 +34,6 @@ namespace KasayiKir
             music.volume = 0.35f;
             tick = Load("tick"); coin = Load("coin"); vault = Load("vault_open");
             win = Load("win"); lose = Load("lose"); capsule = Load("capsule"); launch = Load("launch");
-            sfxOn = SfxOn;
         }
 
         static AudioClip Load(string name) => Resources.Load<AudioClip>("Audio/" + name);
@@ -77,8 +68,16 @@ namespace KasayiKir
 
         public void PlayMusic(string name)
         {
-            if (!MusicOn) return;
-            var clip = Load(name);
+            musicName = name;
+            RefreshMusic();
+        }
+
+        // Müzik ayarı değişince çağrılır: kapalıysa durur, açıksa kaldığı parçayı çalar.
+        public void RefreshMusic()
+        {
+            if (!MusicOn) { if (music.isPlaying) music.Stop(); return; }
+            if (musicName == null || music.isPlaying) return;
+            var clip = Load(musicName);
             if (clip == null) return;
             music.clip = clip;
             music.Play();
@@ -86,7 +85,7 @@ namespace KasayiKir
 
         void Play(AudioClip clip, float pitch, float volume)
         {
-            if (!sfxOn || clip == null) return;
+            if (!SfxOn || clip == null) return;
             var s = voices[next];
             next = (next + 1) % Voices;
             s.clip = clip;

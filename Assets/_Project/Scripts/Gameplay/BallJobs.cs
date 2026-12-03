@@ -18,6 +18,7 @@ namespace KasayiKir
 
         public float Dt, Speed, Radius, Cell, GridTop, Width, CeilingY;
         public float PaddleX, PaddleTop, PaddleHalf, LoseY, MaxBounce;
+        public float ShieldY;   // kalkan kapalıyken ekranın çok altında
         public int Cols, Rows, Substeps;
 
         int CellAt(float x, float y)
@@ -56,6 +57,11 @@ namespace KasayiKir
                     float a = t * MaxBounce;
                     v = new float2(math.sin(a), math.cos(a)) * Speed;
                     p.y = PaddleTop + Radius;
+                }
+                else if (v.y < 0f && p.y - Radius >= ShieldY && ny - Radius < ShieldY)
+                {
+                    v.y = -v.y;
+                    p.y = ShieldY + Radius;
                 }
                 else p.y = ny;
 
