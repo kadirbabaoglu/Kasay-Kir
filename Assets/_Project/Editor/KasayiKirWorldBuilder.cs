@@ -30,7 +30,7 @@ namespace KasayiKir.EditorTools
         }
 
         [MenuItem("Kasayı Kır/1. dünyayı PNG'lerden kur")]
-        static void BuildWorld01() => Build(1, "Banka kasası");
+        internal static void BuildWorld01() => Build(1, "Banka kasası");
 
         static void Build(int number, string name)
         {

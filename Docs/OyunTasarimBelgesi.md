@@ -103,18 +103,35 @@ Oyun 5 dünya × 30 bölüm = 150 bölümle çıkar; 6.–10. dünyalar aylık g
 
 | Dünya | Tema | Yenilik | Tuğla hücresi (toplam vuruş) |
 | --- | --- | --- | --- |
-| 1 | Banka kasası | Raket, +1 top, çelik duvar | 200–600 |
-| 2 | Korsan sandığı | Sert tuğla, elmas | 400–900 |
-| 3 | Firavun mezarı | Patlayan tuğla | 600–1.200 |
-| 4 | Ejderha ini | Çoğaltan tuğla | 800–1.500 |
-| 5 | Ninja dojosu | Anahtar ve kilitli kapı | 900–1.700 |
-| 6 | Buz kalesi | Buz tuğla | 1.000–1.800 (en çok 2.200 vuruş) |
-| 7 | Şeker fabrikası | Hareketli sıralar | 1.100–1.800 (en çok 2.400 vuruş) |
-| 8 | Langirt salonu | Tampon | 1.200–1.850 (en çok 2.600 vuruş) |
+| 1 | Banka kasası | Raket, +1 top, çelik duvar | 700–1.400 (patron 1.150–1.500) |
+| 2 | Korsan sandığı | Sert tuğla, elmas | 800–1.500 |
+| 3 | Firavun mezarı | Patlayan tuğla | 900–1.600 |
+| 4 | Ejderha ini | Çoğaltan tuğla | 1.000–1.700 |
+| 5 | Ninja dojosu | Anahtar ve kilitli kapı | 1.100–1.800 |
+| 6 | Buz kalesi | Buz tuğla | 1.200–1.900 (en çok 2.200 vuruş) |
+| 7 | Şeker fabrikası | Hareketli sıralar | 1.200–1.900 (en çok 2.400 vuruş) |
+| 8 | Langirt salonu | Tampon | 1.200–1.900 (en çok 2.600 vuruş) |
 | 9 | Robot laboratuvarı | Hepsi karışık, dar huniler | 1.300–1.900 (en çok 2.800 vuruş) |
 | 10 | Altın şehir | Büyük final kasaları | 1.400–1.900 (en çok 3.000 vuruş) |
 
 **Bölümler nasıl yapılır:** Her bölüm 40 × 60 piksellik küçük bir resimdir. Her renk bir tuğla türüdür: sarı normal, altın kasa, koyu gri duvar, kırmızı patlayan gibi. Bölümü oyun bu resimden kurar. Yüzlerce bölüm, herhangi bir piksel çizim programıyla ya da kodla hızlıca üretilir. Unity'nin içinde basit bir bölüm düzenleyici de yapılır.
+
+**Renk tablosu** (şeffaf piksel boş hücredir; renk ±24 tolerans ile okunur):
+
+| Tuğla | Renk |
+| --- | --- |
+| Normal | #FFDF5E |
+| Altın kasa | #FFB000 |
+| Çelik duvar | #505B7C |
+| Sert 2 / 3 / 4 / 5 vuruş | #A0A8BC / #8C95AB / #78829A / #646F89 |
+| Patlayan | #FF4D4D |
+| Çoğaltan | #A855F7 |
+| Anahtar | #2DD4BF |
+| Buz | #BDE7FF |
+| Tampon | #FF7AD9 |
+| Elmas | #34D399 |
+
+Her dünyanın klasöründe (`Assets/_Project/Levels/WorldNN`) PNG'lerin yanında bir `levels.json` durur: başlangıç top sayısı, 2. yıldız hedefi, top hızı ve patron bilgisi. Unity menüsündeki **Kasayı Kır → 1. dünyayı PNG'lerden kur** bunlardan dünya dosyasını kurar. 1. dünyanın 30 bölümü `Tools/gen_world01.py` ile üretilir; her bölümde bütün tuğlalara ulaşılabildiği kontrol edilir.
 
 **Zorluk nasıl artar** (bölüm ilerledikçe):
 
@@ -124,7 +141,9 @@ Oyun 5 dünya × 30 bölüm = 150 bölümle çıkar; 6.–10. dünyalar aylık g
 - Top hızı artar, raket küçülür.
 - Bazı bölümler 3 topla başlar ama kasası çok derindedir.
 
-**Ritim:** Her 10. bölüm bir "patron kasası"dır: yaklaşık 1.800 tuğla hücresi, sert tuğlalarla dünyasının en yüksek vuruş sayısı. Zor bir bölümün ardından kolay bir "ödül bölümü" gelir; bunda tuğlaların çoğu elmastır.
+**Ritim:** Her 10. bölüm bir "patron kasası"dır: dünyasının en büyük ve en karışık kasası (1. dünyada 1.150–1.500 hücre, 10. dünyada 1.900 hücreye ve 3.000 vuruşa kadar).
+
+**Bölüm tarzı:** Ekranın üst kısmı baştan sona tuğlayla doludur; altta toplar için boş alan kalır. Zorluğu tuğla kütlesinin içine çizilen çelik yapılar verir: T tüneller, spiraller, labirentler, zikzak koridorlar, odalar, taraklar, çapraz saptırıcılar ve temaya uygun şekiller (banka binası, asma kilit, sikkeler). Altın kasa bu yapıların en derin yerinde durur. Zor bir bölümün ardından kolay bir "ödül bölümü" gelir; bunda tuğlaların çoğu elmastır.
 
 **Yıldızlar:**
 
