@@ -18,7 +18,7 @@ namespace KasayiKir
     // kazanma, kaybetme ve ayarlar. Kodla kurulur (uGUI); dil değişince baştan kurulur.
     public sealed partial class GameUi
     {
-        enum Modal { None, PreLevel, Pause, Win, Lose, Settings, Shop, Tasks, Achievements, Daily, Consent, Privacy }
+        enum Modal { None, PreLevel, Pause, Win, Lose, Settings, Shop, Tasks, Achievements, Daily, Consent, Privacy, Language }
         enum View { Menu, Map, Hud }
 
         readonly GameController gc;
@@ -643,8 +643,8 @@ namespace KasayiKir
 
             var lt = Txt(p, "Dil", Loc.T("language"), 46, White, TextAnchor.MiddleLeft);
             Place(lt.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60, -900), new Vector2(300, 120));
-            LangButton(p, "Türkçe", Loc.Lang.Tr, 360);
-            LangButton(p, "English", Loc.Lang.En, 640);
+            var lb = Btn(p, "DilSec", Loc.Name(Loc.Current), 40, Card, White, OpenLanguage, 0.5f);
+            Place((RectTransform)lb.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-60, -900), new Vector2(520, 110));
             if (GameController.DevBuild)
             {
                 ToggleRow(p, Loc.T("testUnlock"), 1040, () => d.testUnlockAll, v => d.testUnlockAll = v);
@@ -687,18 +687,34 @@ namespace KasayiKir
             Place((RectTransform)b.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-60, -y), new Vector2(260, 110));
         }
 
-        void LangButton(RectTransform p, string label, Loc.Lang lang, float x)
+        // Dil seçimi: iki sütunlu liste, her dil kendi adıyla yazılır.
+        void OpenLanguage()
         {
-            bool on = Loc.Current == lang;
-            var b = Btn(p, label, label, 40, on ? Gold : Card, on ? Ink : White, () =>
+            int n = Loc.Names.Length, rows = (n + 1) / 2;
+            float h = 230 + rows * 125 + 40;
+            var p = OpenModal(Modal.Language, 960, h);
+            var t = Txt(p, "Baslik", Loc.T("language"), 72, White);
+            Top(t.rectTransform, 0, 50, 760, 100);
+            var close = Btn(p, "Kapat", "X", 48, Card, White, OpenSettings, 0.5f);
+            Place((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30, -30), new Vector2(110, 110));
+            for (int k = 0; k < n; k++)
             {
-                if (Loc.Current == lang) return;
-                Loc.Set(lang);
-                SaveSystem.Data.language = Loc.Code;
-                SaveSystem.Save();
-                Rebuild();
-            }, 0.5f);
-            Place((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, -900), new Vector2(260, 110));
+                var lang = (Loc.Lang)k;
+                bool on = Loc.Current == lang;
+                var b = Btn(p, "Dil" + k, Loc.Name(lang), 38, on ? Gold : Card, on ? Ink : White, () =>
+                {
+                    if (Loc.Current != lang)
+                    {
+                        Loc.Set(lang);
+                        SaveSystem.Data.language = Loc.Code;
+                        SaveSystem.Save();
+                        Rebuild();
+                    }
+                    OpenSettings();
+                }, 0.5f);
+                float x = k % 2 == 0 ? 50 : 490;
+                Place((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, -(200 + (k / 2) * 125)), new Vector2(420, 105));
+            }
         }
 
         // ---------- oyun içi ----------
@@ -853,6 +869,7 @@ namespace KasayiKir
                 case Modal.Win:
                 case Modal.Lose: LeaveResult(() => { gc.QuitLevel(); ShowMap(gc.WorldNumber); }); return;
                 case Modal.Consent: return;   // seçim yapılmadan kapanmaz
+                case Modal.Language: OpenSettings(); return;
                 case Modal.Privacy: if (!SaveSystem.Data.consentAsked) OpenConsent(); else OpenSettings(); return;
             }
             if (screen == View.Hud) { gc.Pause(); OpenPause(); }

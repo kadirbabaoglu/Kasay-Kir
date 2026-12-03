@@ -116,6 +116,14 @@ namespace KasayiKir
             t.supportRichText = true;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
+            if (Loc.Extended && size >= 28)
+            {
+                // Uzun çevirilerde yazı kutusuna sığsın diye küçülür (en çok %55'ine).
+                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                t.resizeTextForBestFit = true;
+                t.resizeTextMaxSize = size;
+                t.resizeTextMinSize = Mathf.Max(18, Mathf.RoundToInt(size * 0.55f));
+            }
             return t;
         }
 

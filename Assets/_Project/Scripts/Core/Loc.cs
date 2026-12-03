@@ -3,10 +3,14 @@ using UnityEngine;
 
 namespace KasayiKir
 {
-    // Türkçe / İngilizce metin tablosu. Dil telefonun diline göre seçilir, Ayarlar'dan değişir.
-    public static class Loc
+    // Metin tablosu. Dil telefonun diline göre seçilir (desteklenmiyorsa İngilizce), Ayarlar'dan değişir.
+    // Türkçe ve İngilizce burada, diğer diller LocExtra.cs'te.
+    public static partial class Loc
     {
-        public enum Lang { Tr, En }
+        public enum Lang { Tr, En, Es, Pt, Fr, De, It, Ru, Uk, Pl, Nl, Id, Vi, Ja, Ko, ZhHans, ZhHant }
+
+        public static readonly string[] Codes = { "tr", "en", "es", "pt", "fr", "de", "it", "ru", "uk", "pl", "nl", "id", "vi", "ja", "ko", "zhs", "zht" };
+        public static readonly string[] Names = { "Türkçe", "English", "Español", "Português", "Français", "Deutsch", "Italiano", "Русский", "Українська", "Polski", "Nederlands", "Bahasa Indonesia", "Tiếng Việt", "日本語", "한국어", "简体中文", "繁體中文" };
 
         public static Lang Current { get; private set; } = Lang.Tr;
 
@@ -189,17 +193,50 @@ namespace KasayiKir
 
         public static void Init(string saved)
         {
-            if (saved == "tr") Current = Lang.Tr;
-            else if (saved == "en") Current = Lang.En;
-            else Current = Application.systemLanguage == SystemLanguage.Turkish ? Lang.Tr : Lang.En;
+            int i = System.Array.IndexOf(Codes, saved);
+            Current = i >= 0 ? (Lang)i : FromSystem(Application.systemLanguage);
+        }
+
+        static Lang FromSystem(SystemLanguage s)
+        {
+            switch (s)
+            {
+                case SystemLanguage.Turkish: return Lang.Tr;
+                case SystemLanguage.Spanish: return Lang.Es;
+                case SystemLanguage.Portuguese: return Lang.Pt;
+                case SystemLanguage.French: return Lang.Fr;
+                case SystemLanguage.German: return Lang.De;
+                case SystemLanguage.Italian: return Lang.It;
+                case SystemLanguage.Russian:
+                case SystemLanguage.Belarusian: return Lang.Ru;
+                case SystemLanguage.Ukrainian: return Lang.Uk;
+                case SystemLanguage.Polish: return Lang.Pl;
+                case SystemLanguage.Dutch: return Lang.Nl;
+                case SystemLanguage.Indonesian: return Lang.Id;
+                case SystemLanguage.Vietnamese: return Lang.Vi;
+                case SystemLanguage.Japanese: return Lang.Ja;
+                case SystemLanguage.Korean: return Lang.Ko;
+                case SystemLanguage.Chinese:
+                case SystemLanguage.ChineseSimplified: return Lang.ZhHans;
+                case SystemLanguage.ChineseTraditional: return Lang.ZhHant;
+                default: return Lang.En;
+            }
         }
 
         public static void Set(Lang lang) => Current = lang;
-        public static string Code => Current == Lang.Tr ? "tr" : "en";
+        public static string Code => Codes[(int)Current];
+        public static string Name(Lang lang) => Names[(int)lang];
+        // Türkçe ve İngilizce dışındaki dillerde metinler kutusuna sığmazsa küçülür.
+        public static bool Extended => Current > Lang.En;
 
         public static string T(string key)
         {
-            if (T_.TryGetValue(key, out var v)) return v[(int)Current];
+            if (Current > Lang.En)
+            {
+                var x = Extra(Current, key);
+                if (x != null) return x;
+            }
+            if (T_.TryGetValue(key, out var v)) return v[Current == Lang.Tr ? 0 : 1];
             return key;
         }
 
