@@ -226,6 +226,19 @@ namespace KasayiKir
         public static void Set(Lang lang) => Current = lang;
         public static string Code => Codes[(int)Current];
         public static string Name(Lang lang) => Names[(int)lang];
+        // Binlik ayırıcı: 1.000 (tr, es, de...), 1,000 (en, ja, ko, zh), 1 000 (fr, ru, uk, pl).
+        public static char ThousandsSep
+        {
+            get
+            {
+                switch (Current)
+                {
+                    case Lang.En: case Lang.Ja: case Lang.Ko: case Lang.ZhHans: case Lang.ZhHant: return ',';
+                    case Lang.Fr: case Lang.Ru: case Lang.Uk: case Lang.Pl: return '\u00A0';
+                    default: return '.';
+                }
+            }
+        }
         // Türkçe ve İngilizce dışındaki dillerde metinler kutusuna sığmazsa küçülür.
         public static bool Extended => Current > Lang.En;
 

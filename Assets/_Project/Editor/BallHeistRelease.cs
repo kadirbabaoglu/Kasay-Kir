@@ -30,6 +30,16 @@ namespace KasayiKir.EditorTools
             w.versionCode = Mathf.Max(1, PlayerSettings.Android.bundleVersionCode);
         }
 
+        // İmza anahtarı olmadan yayın ayarlarıyla deneme derlemesi (hata ayıklama anahtarıyla imzalanır, Play'e yüklenmez).
+        [MenuItem("Ball Heist/Yayın derlemesini dene (imzasız AAB)")]
+        static void TryBuild()
+        {
+            var w = CreateInstance<BallHeistRelease>();
+            w.version = "1.0.0"; w.versionCode = 1;
+            w.Build(trial: true);
+            DestroyImmediate(w);
+        }
+
         void OnGUI()
         {
             EditorGUILayout.LabelField("Sürüm", EditorStyles.boldLabel);
@@ -79,23 +89,27 @@ namespace KasayiKir.EditorTools
             }
         }
 
-        void Build()
+        void Build(bool trial = false)
         {
+            BallHeistIcon.Apply();
             PlayerSettings.bundleVersion = version;
             PlayerSettings.Android.bundleVersionCode = versionCode;
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
-            PlayerSettings.Android.useCustomKeystore = true;
-            PlayerSettings.Android.keystoreName = Path.GetFullPath(DefaultKeystore);
-            PlayerSettings.Android.keystorePass = keystorePass;
-            PlayerSettings.Android.keyaliasName = Alias;
-            PlayerSettings.Android.keyaliasPass = keyPass;
+            PlayerSettings.Android.useCustomKeystore = !trial;
+            if (!trial)
+            {
+                PlayerSettings.Android.keystoreName = Path.GetFullPath(DefaultKeystore);
+                PlayerSettings.Android.keystorePass = keystorePass;
+                PlayerSettings.Android.keyaliasName = Alias;
+                PlayerSettings.Android.keyaliasPass = keyPass;
+            }
             EditorUserBuildSettings.buildAppBundle = true;
             EditorUserBuildSettings.development = false;
             AssetDatabase.SaveAssets();
 
             Directory.CreateDirectory("Builds");
-            string path = $"Builds/BallHeist-{version}-{versionCode}.aab";
+            string path = trial ? "Builds/BallHeist-deneme.aab" : $"Builds/BallHeist-{version}-{versionCode}.aab";
             var opt = new BuildPlayerOptions
             {
                 scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
@@ -114,7 +128,7 @@ namespace KasayiKir.EditorTools
             log = $"{System.DateTime.Now:HH:mm:ss} {r.summary.result}  hata: {r.summary.totalErrors}  dosya: {path}  boyut: {size}";
             File.WriteAllText("Builds/release-log.txt", log);
             UnityEngine.Debug.Log("[BallHeist] AAB: " + log);
-            if (r.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorUtility.RevealInFinder(path);
+            if (!trial && r.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorUtility.RevealInFinder(path);
         }
     }
 }

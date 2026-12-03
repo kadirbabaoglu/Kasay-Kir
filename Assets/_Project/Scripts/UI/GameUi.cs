@@ -383,7 +383,7 @@ namespace KasayiKir
             menuScreen.SetActive(false);
             if (mapScreen != null) mapScreen.SetActive(false);
             hudScreen.SetActive(true);
-            devGroup.SetActive(SaveSystem.Data.devStats);
+            devGroup.SetActive(GameController.DevBuild && SaveSystem.Data.devStats);
             screen = View.Hud;
             gc.OnScreenChanged(true);
         }
@@ -630,44 +630,44 @@ namespace KasayiKir
 
         public void OpenSettings()
         {
-            float extra = GameController.DevBuild ? 280f : 0f;
-            var p = OpenModal(Modal.Settings, 960, 1780 + extra);
+            float extra = GameController.DevBuild ? 420f : 0f;
+            var p = OpenModal(Modal.Settings, 960, 1640 + extra);
             var t = Txt(p, "Baslik", Loc.T("settings"), 80, White);
             Top(t.rectTransform, 0, 50, 800, 110);
             var d = SaveSystem.Data;
             ToggleRow(p, Loc.T("music"), 200, () => d.music, v => { d.music = v; gc.ApplySettings(); });
             ToggleRow(p, Loc.T("sfx"), 340, () => d.sfx, v => { d.sfx = v; gc.ApplySettings(); });
             ToggleRow(p, Loc.T("haptics"), 480, () => d.haptics, v => d.haptics = v);
-            ToggleRow(p, Loc.T("devStats"), 620, () => d.devStats, v => { d.devStats = v; devGroup.SetActive(v); });
-            ToggleRow(p, Loc.T("personalAds"), 760, () => d.adConsent, v => AdService.I?.SetConsent(v));
+            ToggleRow(p, Loc.T("personalAds"), 620, () => d.adConsent, v => AdService.I?.SetConsent(v));
 
             var lt = Txt(p, "Dil", Loc.T("language"), 46, White, TextAnchor.MiddleLeft);
-            Place(lt.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60, -900), new Vector2(300, 120));
+            Place(lt.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60, -760), new Vector2(300, 120));
             var lb = Btn(p, "DilSec", Loc.Name(Loc.Current), 40, Card, White, OpenLanguage, 0.5f);
-            Place((RectTransform)lb.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-60, -900), new Vector2(520, 110));
+            Place((RectTransform)lb.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-60, -760), new Vector2(520, 110));
             if (GameController.DevBuild)
             {
+                ToggleRow(p, Loc.T("devStats"), 900, () => d.devStats, v => { d.devStats = v; devGroup.SetActive(v); });
                 ToggleRow(p, Loc.T("testUnlock"), 1040, () => d.testUnlockAll, v => d.testUnlockAll = v);
                 var ts = Btn(p, "ReklamTesti", Loc.T("adTest"), 36, Card, White, () => AdService.I?.LaunchTestSuite(), 0.5f);
                 Top((RectTransform)ts.transform, 0, 1180, 840, 110);
             }
 
             var pr = Btn(p, "Gizlilik", Loc.T("privacy"), 42, Card, White, OpenPrivacy, 0.5f);
-            Top((RectTransform)pr.transform, 0, 1070 + extra, 840, 120);
+            Top((RectTransform)pr.transform, 0, 930 + extra, 840, 120);
             UnityEngine.UI.Text creditsT = null;
             var cr = Btn(p, "Emek", Loc.T("credits"), 42, Card, White, () => creditsT.gameObject.SetActive(!creditsT.gameObject.activeSelf), 0.5f);
-            Top((RectTransform)cr.transform, 0, 1210 + extra, 840, 120);
+            Top((RectTransform)cr.transform, 0, 1070 + extra, 840, 120);
             creditsT = Txt(p, "EmekYazi", Loc.T("creditsText"), 30, Muted);
-            Top(creditsT.rectTransform, 0, 1340 + extra, 880, 150);
+            Top(creditsT.rectTransform, 0, 1200 + extra, 880, 150);
             creditsT.gameObject.SetActive(false);
             var ver = Txt(p, "Surum", Loc.F("version", Application.version), 30, Muted);
-            Top(ver.rectTransform, 0, 1500 + extra, 800, 50);
+            Top(ver.rectTransform, 0, 1360 + extra, 800, 50);
             var close = Btn(p, "Kapat", Loc.T("close"), 54, Gold, Ink, () =>
             {
                 SaveSystem.Save();
                 if (screen == View.Hud && gc.IsPaused) OpenPause(); else CloseModal();
             }, 0.6f);
-            Top((RectTransform)close.transform, 0, 1580 + extra, 700, 150);
+            Top((RectTransform)close.transform, 0, 1440 + extra, 700, 150);
         }
 
         void ToggleRow(RectTransform p, string label, float y, System.Func<bool> get, System.Action<bool> set)
@@ -885,7 +885,7 @@ namespace KasayiKir
             if (first > 0) sb.Append(s, 0, first);
             for (int i = first; i < s.Length; i += 3)
             {
-                if (sb.Length > 0) sb.Append('.');
+                if (sb.Length > 0) sb.Append(Loc.ThousandsSep);
                 sb.Append(s, i, 3);
             }
             return sb.ToString();

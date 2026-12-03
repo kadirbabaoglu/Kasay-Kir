@@ -844,7 +844,7 @@ namespace KasayiKir
 
         public void StressTest()
         {
-            if (state != State.Aim && state != State.Play) return;
+            if (!(DevBuild || StoreShots) || (state != State.Aim && state != State.Play)) return;
             if (state == State.Aim) Launch(new float2(0f, 1f));
             float speed = levelSpeed * speedMul;
             for (int k = 0; k < 1000 && ballCount < MaxBalls; k++)
@@ -861,7 +861,7 @@ namespace KasayiKir
         // Geliştirici düğmesi: 60 top ekler ve bütün altın tuğlaları kırar; sonuç ekranını denemek için.
         public void DebugWin()
         {
-            if (!DevBuild || (state != State.Aim && state != State.Play)) return;
+            if (!(DevBuild || StoreShots) || (state != State.Aim && state != State.Play)) return;
             if (state == State.Aim) Launch(new float2(0f, 1f));
             float speed = levelSpeed * speedMul;
             for (int k = 0; k < 60 && ballCount < MaxBalls; k++)
@@ -1021,6 +1021,7 @@ namespace KasayiKir
                     goto case State.Play;
 
                 case State.Play:
+                    if (StoreShots) { AutoPaddle(); break; }
                     // Parmak ekranın her yerinde; raket parmakla aynı miktarda kayar.
                     if (down) { dragging = true; lastPointerX = w.x; }
                     if (dragging && held)
@@ -1203,7 +1204,22 @@ namespace KasayiKir
         }
 
         // Editörde ve geliştirme sürümünde Ayarlar'da "bütün bölümler açık" anahtarı görünür.
-        public static bool DevBuild => Debug.isDebugBuild;
+        // Geliştirme sürümü: test düğmeleri ve hız göstergesi. Mağaza görüntüsü alırken editörde gizlenir.
+        // Editörde mağaza görüntüsü modu: test düğmeleri gizli, raket topları kendisi karşılar.
+        static bool StoreShots => Application.isEditor && PlayerPrefs.GetInt("bh_storeShots", 0) == 1;
+
+        void AutoPaddle()
+        {
+            float best = float.MaxValue, bx = paddleX;
+            for (int i = 0; i < ballCount; i++)
+            {
+                if (lost[i] != 0 || vel[i].y >= 0f) continue;
+                if (pos[i].y < best) { best = pos[i].y; bx = pos[i].x; }
+            }
+            paddleX = Mathf.Clamp(Mathf.MoveTowards(paddleX, bx, 40f * Time.deltaTime), paddleHalf, W - paddleHalf);
+        }
+
+        public static bool DevBuild => Debug.isDebugBuild && !(Application.isEditor && PlayerPrefs.GetInt("bh_storeShots", 0) == 1);
         static bool TestUnlock => DevBuild && SaveSystem.Data != null && SaveSystem.Data.testUnlockAll;
 
         public bool HasWorld(int n) => FindWorld(n) != null;
