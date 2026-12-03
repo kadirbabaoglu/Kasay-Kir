@@ -158,7 +158,10 @@ def zigzag(g, R, b, legs, width, gold, lined):
     gr, gc, gh, gw = gold
     g.rect(gr, gr + gh - 1, gc, gc + gw - 1, 'g')
 
+MAZE_BONUS = 0   # zorluk ayarı: labirent hücresini büyütür (koridorlar genişler)
+
 def maze(g, R, b, top, cell, gold_cells):
+    cell += MAZE_BONUS
     g.mass(flat(b))
     nr = (b - top) // cell; nc = 38 // cell
     c_off = (COLS - nc * cell - 1) // 2
@@ -337,10 +340,11 @@ def pyramid(g, R, b, layers):
         g.poly(pts, 'w')
         side = (i + R.randrange(3)) % 3
         (ar, ac), (lr, lc), (rr, rc) = pts
-        if side == 0: g.rect(round(lr), round(lr), 19, 20, '.')
+        # kat kapıları geniş: dar kapı topları dış katta oyalayıp bölümü uzatıyordu (bot ölçümü)
+        if side == 0: g.rect(round(lr), round(lr), 18, 21, '.')
         else:
             t = 0.55; r = round(ar + (lr - ar) * t); c = round(ac + ((lc if side == 1 else rc) - ac) * t)
-            g.rect(r - 1, r + 1, c - 1, c + 1, '.')
+            g.rect(r - 2, r + 2, c - 2, c + 2, '.')
     g.fill_poly(scaled(sizes[layers] + 0.05), 'g', only='y')
 
 def ankh(g, R, b):
@@ -784,3 +788,31 @@ def diamonds(g, R, style, frac):
             for r in range(r0 - 1, r0 + 2):
                 for c in range(c0 - 1, c0 + 2):
                     if placed < target and g.get(r, c) == 'y': g.a[r][c] = 'j'; placed += 1
+
+
+# ---------------- 1. dünya: banka ve asma kilit ----------------
+def bank(g, R, b, cols_n, vault_r):
+    g.mass(stairs(b, 6, 3, True))
+    for i in range(8):
+        g.hline(2 + i, 19 - i * 2, 20 + i * 2)
+    for i in range(1, 7): g.rect(3 + i, 3 + i, 20 - i * 2 + 1, 19 + i * 2 - 1, 'y')
+    g.hline(10, 2, 37)
+    xs = [4 + k * (31 // (cols_n - 1)) for k in range(cols_n)]
+    for x in xs: g.vline(x, 12, b - 3); g.vline(x + 1, 12, b - 3)
+    g.hline(b - 2, 2, 37)
+    for x in xs[:-1]: g.rect(b - 2, b - 2, x + 3, x + 4, '.')
+    cy, cx = 12 + (b - 15) // 2, 19.5
+    g.ring(cy, cx, vault_r, vault_r + 0.9, 'w', gaps=(90, 270))
+    g.disk(cy, cx, vault_r - 0.5, 'g')
+
+def padlock(g, R, b):
+    g.mass(arch(b, 4))
+    cy, cx = 13, 19.5
+    for r in range(ROWS):
+        for c in range(COLS):
+            d = math.hypot(r - cy, c - cx)
+            if 7 <= d <= 8.9 and r <= cy: g.set(r, c, 'w')
+    g.box(14, 32, 8, 31)
+    g.rect(32, 32, 18, 21, '.')
+    g.disk(21, 19.5, 2.6, 'g'); g.rect(22, 27, 18, 21, 'g')
+    g.rect(14, 14, 12, 13, '.'); g.rect(14, 14, 26, 27, '.')

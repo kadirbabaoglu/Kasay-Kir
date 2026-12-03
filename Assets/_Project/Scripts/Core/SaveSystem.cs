@@ -18,6 +18,22 @@ namespace KasayiKir
         public string lastDailyDate = "";
         public int[] taskProgress = new int[0];
         public string[] achievements = new string[0];
+        // Günlük görevler
+        public string taskDay = "";
+        public int[] taskIds = new int[0];
+        public bool[] taskClaimed = new bool[0];
+        public bool taskBonus;
+        // Günün Kasası
+        public string vaultDay = "";
+        public bool vaultDone;
+        // Hazırlık gücü envanteri: +5 top, kalkan, geniş raket
+        public int[] boosters = new int[3];
+        // Görünümler: sahip olunanlar bit maskesi (0. hep var), seçili olanlar
+        public int ownedPaddle = 1, ownedBall = 1, ownedFx = 1;
+        public int selPaddle, selBall, selFx;
+        // İstatistikler (görev ve başarımlar için)
+        public int statBricks, statVaults, statDiamonds, statExplosives, statHard, statCaps, statSplits;
+        public int statThree, statBoss, statPeak, statWorldsDone;
         public int adCounter;
         public bool music = true, sfx = true, haptics = true, devStats = true;
         public int seenBricks;               // ipucu gösterilmiş tuğla türleri (bit = tür)
@@ -27,7 +43,7 @@ namespace KasayiKir
 
     public static class SaveSystem
     {
-        public const int Version = 1;
+        public const int Version = 2;
         public static SaveData Data { get; private set; }
 
         static string Dir => Application.persistentDataPath;
@@ -65,6 +81,25 @@ namespace KasayiKir
         {
             if (d.stars == null || d.stars.Length < 300) Array.Resize(ref d.stars, 300);
             if (d.powerLevels == null || d.powerLevels.Length < 5) Array.Resize(ref d.powerLevels, 5);
+            if (d.boosters == null || d.boosters.Length < 3) Array.Resize(ref d.boosters, 3);
+            if (d.taskIds == null) d.taskIds = new int[0];
+            if (d.taskProgress == null || d.taskProgress.Length != d.taskIds.Length) d.taskProgress = new int[d.taskIds.Length];
+            if (d.taskClaimed == null || d.taskClaimed.Length != d.taskIds.Length) d.taskClaimed = new bool[d.taskIds.Length];
+            if (d.achievements == null) d.achievements = new string[0];
+            d.ownedPaddle |= 1; d.ownedBall |= 1; d.ownedFx |= 1;
+            if (d.version < 2)
+            {
+                // 7. adımdan önceki kayıtlar: sayaçlar yıldız dizisinden tohumlanır (patronlar her dünyanın 10., 20., 30. bölümü).
+                int beaten = 0, boss = 0;
+                for (int i = 0; i < d.stars.Length; i++)
+                {
+                    if (d.stars[i] <= 0) continue;
+                    beaten++;
+                    if (i % 10 == 9) boss++;
+                }
+                d.statVaults = Math.Max(d.statVaults, beaten);
+                d.statBoss = Math.Max(d.statBoss, boss);
+            }
             d.version = Version;
         }
 

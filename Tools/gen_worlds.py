@@ -8,6 +8,40 @@ def L(fn, b, ent=(), tlen=0, start=1, boss=False, hard=None, exp=None, mul=None,
     return dict(fn=fn, b=b, ent=list(ent), tlen=tlen, start=start, boss=boss, hard=hard, exp=exp, mul=mul,
                 door=door, dia=dia, ent_door=ent_door, keys=keys)
 
+# ---------------- 1. dünya: Banka kasası (gen_world01.py ile aynı şablonlar) ----------------
+W1 = [
+    L(lambda g, R, b: t_tunnel(g, R, b, b - 14, [19], (2, 14, 4, 12)), 38, [19], 6),
+    L(lambda g, R, b: spiral(g, R, b, 15, 19, 2, 2), 40, [10], 5),
+    L(lambda g, R, b: zigzag(g, R, b, 3, 2, (1, 14, 3, 12), False), 40, [], 0),
+    L(lambda g, R, b: bank(g, R, b, 4, 4), 41, [30], 4),
+    L(lambda g, R, b: t_tunnel(g, R, b, b - 16, [8, 30], (2, 15, 5, 10)), 42, [8, 30], 6),
+    L(lambda g, R, b: rooms(g, R, b, 3, 3, 1), 42, [19], 4),
+    L(lambda g, R, b: maze(g, R, b, 3, 4, 2), 42, [], 0),
+    L(lambda g, R, b: coin_pile(g, R, b, 6, 3.2), 43, [5, 33], 5),
+    L(lambda g, R, b: comb(g, R, b, 5, [8, 14, 11], 3), 43, [], 0),
+    L(lambda g, R, b: spiral(g, R, b, 19, 19, 4, 3), 45, [19], 4, boss=True),
+    L(lambda g, R, b: tunnels_reward(g, R, b, 6), 40, [], 0),
+    L(lambda g, R, b: diagonals(g, R, b, 8, 6, (2, 12, 4, 16)), 43, [12, 26], 5),
+    L(lambda g, R, b: zigzag(g, R, b, 5, 2, (0, 15, 3, 10), True), 44, [], 0, start=3),
+    L(lambda g, R, b: (t_tunnel(g, R, b, b - 12, [19], (2, 4, 4, 32)), g.hline(16, 6, 33), g.rect(16, 16, 18, 21, '.')), 44, [19], 10),
+    L(lambda g, R, b: rooms(g, R, b, 4, 3, 2), 44, [8], 4),
+    L(lambda g, R, b: maze(g, R, b, 2, 4, 3), 45, [], 0),
+    L(lambda g, R, b: spiral(g, R, b, 19, 19, 4, 2), 45, [32], 6, start=3),
+    L(lambda g, R, b: bank(g, R, b, 5, 5), 44, [19], 3),
+    L(lambda g, R, b: coin_pile(g, R, b, 8, 3.4), 45, [19], 8),
+    L(lambda g, R, b: maze(g, R, b, 2, 4, 4), 46, [], 0, boss=True),
+    L(lambda g, R, b: tunnels_reward(g, R, b, 8), 42, [], 0),
+    L(lambda g, R, b: comb(g, R, b, 4, [10, 18, 14, 22], 4), 45, [], 0),
+    L(lambda g, R, b: diagonals(g, R, b, 10, 7, (1, 8, 4, 24)), 45, [6, 32], 8),
+    L(lambda g, R, b: zigzag(g, R, b, 6, 2, (0, 4, 3, 32), True), 46, [], 0, start=3),
+    L(lambda g, R, b: rooms(g, R, b, 4, 4, 3), 46, [30], 5),
+    L(lambda g, R, b: (t_tunnel(g, R, b, b - 10, [6, 19, 32], (1, 6, 4, 28)), g.hline(24, 3, 36), g.rect(24, 24, 12, 13, '.'), g.rect(24, 24, 26, 27, '.'), g.hline(12, 3, 36), g.rect(12, 12, 19, 20, '.')), 46, [19], 4),
+    L(lambda g, R, b: maze(g, R, b, 2, 3, 3), 46, [], 0, start=3),
+    L(lambda g, R, b: spiral(g, R, b, 20, 19, 5, 2), 47, [4], 6),
+    L(lambda g, R, b: padlock(g, R, b), 46, [19], 10),
+    L(lambda g, R, b: maze(g, R, b, 2, 5, 5), 48, [], 0, boss=True),
+]
+
 # ---------------- 2. dünya: Korsan sandığı (sert tuğla, elmas) ----------------
 W2 = [
     L(lambda g, R, b: chest(g, R, b), 39, [19], 5, hard=(2, .10, 'depth'), dia=('sprinkle', .03)),
@@ -51,9 +85,9 @@ W3 = [
     L(lambda g, R, b: scarab(g, R, b), 42, [10, 29], 5, hard=(3, .22, 'clumps'), exp=('chains', 5), dia=('pockets', .03)),
     L(lambda g, R, b: sarcophagus(g, R, b, 3), 42, [19], 5, hard=(3, .25, 'guard'), exp=('ring', 8), dia=('sprinkle', .02)),
     L(lambda g, R, b: maze(g, R, b, 3, 4, 2), 42, [], 0, hard=(3, .22, 'checker'), exp=('scatter', 20), dia=('sprinkle', .02)),
-    L(lambda g, R, b: pyramid(g, R, b, 3), 43, [8, 31], 5, hard=(4, .25, 'depth'), exp=('chains', 6), dia=('sprinkle', .02)),
+    L(lambda g, R, b: eye(g, R, b), 43, [12, 26], 5, hard=(4, .25, 'depth'), exp=('chains', 6), dia=('sprinkle', .02)),
     L(lambda g, R, b: zigzag(g, R, b, 4, 2, (1, 13, 3, 14), True), 43, [], 0, hard=(4, .25, 'bands'), exp=('grid', 5), dia=('sprinkle', .02)),
-    L(lambda g, R, b: (pyramid(g, R, b, 4), g.hline(b - 8, 1, 38), g.rect(b - 8, b - 8, 5, 6, '.'), g.rect(b - 8, b - 8, 33, 34, '.')), 45, [19], 5, boss=True, hard=(4, .3, 'rings'), exp=('chains', 8), dia=('sprinkle', .02)),
+    L(lambda g, R, b: (temple(g, R, b, 5), g.box(26, 32, 12, 27), g.rect(27, 31, 13, 26, 'g'), g.rect(32, 32, 19, 20, '.')), 45, [19], 4, boss=True, hard=(4, .3, 'rings'), exp=('chains', 8), dia=('sprinkle', .02)),
     L(lambda g, R, b: tunnels_reward(g, R, b, 7), 41, [], 0, exp=('scatter', 12), dia=('reward', 150)),
     L(lambda g, R, b: ankh(g, R, b), 43, [8, 31], 6, hard=(4, .28, 'guard'), exp=('ring', 10), dia=('sprinkle', .02)),
     L(lambda g, R, b: eye(g, R, b), 43, [19], 7, hard=(4, .28, 'clumps'), exp=('scatter', 18), dia=('pockets', .03)),
@@ -71,8 +105,8 @@ W3 = [
     L(lambda g, R, b: ankh(g, R, b), 45, [19], 8, hard=(4, .38, 'bands'), exp=('grid', 5), dia=('sprinkle', .02)),
     L(lambda g, R, b: sarcophagus(g, R, b, 4), 46, [19], 6, hard=(4, .38, 'guard'), exp=('chains', 9), dia=('sprinkle', .02)),
     L(lambda g, R, b: spiral(g, R, b, 20, 19, 5, 2), 46, [32], 6, hard=(4, .38, 'rings'), exp=('ring', 12), dia=('sprinkle', .02)),
-    L(lambda g, R, b: scarab(g, R, b), 46, [8, 31], 7, hard=(4, .4, 'checker'), exp=('scatter', 22), dia=('sprinkle', .02)),
-    L(lambda g, R, b: pyramid(g, R, b, 4), 46, [12, 26], 6, hard=(4, .4, 'depth'), exp=('chains', 9), dia=('pockets', .03)),
+    L(lambda g, R, b: scarab(g, R, b), 45, [19], 4, hard=(4, .35, 'checker'), exp=('scatter', 22), dia=('sprinkle', .02)),
+    L(lambda g, R, b: pyramid(g, R, b, 2), 46, [12, 26], 5, hard=(4, .4, 'depth'), exp=('chains', 9), dia=('pockets', .03)),
     L(lambda g, R, b: maze(g, R, b, 2, 4, 5), 48, [], 0, boss=True, hard=(4, .42, 'guard'), exp=('grid', 5), dia=('sprinkle', .02)),
 ]
 
@@ -121,7 +155,7 @@ W5 = [
     L(lambda g, R, b: t_tunnel(g, R, b, b - 14, [8, 30], (2, 14, 5, 12)), 43, [8, 30], 6, hard=(4, .28, 'bands'), door='keys', ent_door=True, dia=('sprinkle', .02)),
     L(lambda g, R, b: pagoda(g, R, b, 4), 43, [19], 5, hard=(4, .28, 'guard'), door='keys', mul=('tunnel', 1), dia=('sprinkle', .02)),
     L(lambda g, R, b: maze(g, R, b, 3, 4, 3), 43, [], 0, hard=(4, .28, 'depth'), door='vault', dia=('pockets', .03)),
-    L(lambda g, R, b: (pagoda(g, R, b, 4), g.hline(b - 3, 1, 38), g.rect(b - 3, b - 3, 4, 5, '.'), g.rect(b - 3, b - 3, 34, 35, '.')), 45, [8, 31], 5, boss=True, hard=(5, .32, 'rings'), door='keys', keys=2, exp=('chains', 4), dia=('sprinkle', .02)),
+    L(lambda g, R, b: pagoda(g, R, b, 4), 45, [8, 31], 5, boss=True, hard=(5, .32, 'rings'), door='keys', keys=2, exp=('chains', 4), dia=('sprinkle', .02)),
     L(lambda g, R, b: tunnels_reward(g, R, b, 6), 41, [], 0, dia=('reward', 150)),
     L(lambda g, R, b: shuriken(g, R, b), 44, [19], 6, hard=(5, .3, 'guard'), door='keys', mul=('row', 3), dia=('sprinkle', .02)),
     L(lambda g, R, b: bamboo(g, R, b, 6), 44, [], 0, start=3, hard=(5, .3, 'depth'), door='vault', exp=('scatter', 10), dia=('sprinkle', .02)),
@@ -130,8 +164,8 @@ W5 = [
     L(lambda g, R, b: katana(g, R, b), 44, [19], 7, hard=(5, .32, 'rings'), door='vault', mul=('tunnel', 1), dia=('sprinkle', .02)),
     L(lambda g, R, b: spiral(g, R, b, 18, 19, 4, 2), 44, [32], 6, hard=(5, .32, 'clumps'), door='vault', dia=('sprinkle', .02)),
     L(lambda g, R, b: zigzag(g, R, b, 5, 2, (0, 14, 3, 12), True), 45, [], 0, hard=(5, .35, 'bands'), door='vault', exp=('chains', 4), dia=('sprinkle', .02)),
-    L(lambda g, R, b: pagoda(g, R, b, 5), 45, [8, 31], 5, hard=(5, .35, 'depth'), door='keys', ent_door=True, dia=('pockets', .03)),
-    L(lambda g, R, b: (shuriken(g, R, b), g.hline(36, 1, 38), g.rect(36, 36, 3, 4, 'd'), g.rect(36, 36, 35, 36, '.')), 46, [19], 6, boss=True, hard=(5, .38, 'guard'), door='keys', keys=2, mul=('tunnel', 1), exp=('chains', 5), dia=('sprinkle', .02)),
+    L(lambda g, R, b: torii(g, R, b), 45, [12, 26], 5, hard=(5, .35, 'depth'), door='keys', dia=('pockets', .03)),
+    L(lambda g, R, b: (shuriken(g, R, b), g.hline(36, 1, 38), g.rect(36, 36, 3, 4, 'd'), g.rect(36, 36, 18, 21, '.')), 46, [19], 6, boss=True, hard=(5, .38, 'guard'), door='keys', keys=2, mul=('tunnel', 1), exp=('chains', 5), dia=('sprinkle', .02)),
     L(lambda g, R, b: bamboo(g, R, b, 5), 41, [], 0, dia=('reward', 150)),
     L(lambda g, R, b: maze(g, R, b, 2, 4, 4), 45, [], 0, hard=(5, .35, 'checker'), door='vault', mul=('row', 3), dia=('sprinkle', .02)),
     L(lambda g, R, b: torii(g, R, b), 45, [19], 8, hard=(5, .38, 'rings'), door='keys', exp=('scatter', 12), dia=('sprinkle', .02)),
@@ -145,6 +179,7 @@ W5 = [
 ]
 
 WORLDS = {
+    1: dict(name="Banka kasası", paddle=30, speed=(9.0, 10.5), bricks=(0, 9999), hits=(99999, 99999), levels=W1),
     2: dict(name="Korsan sandığı", paddle=29, speed=(9.3, 10.8), bricks=(1300, 1750), hits=(1750, 1950), levels=W2),
     3: dict(name="Firavun mezarı", paddle=28, speed=(9.6, 11.1), bricks=(1350, 1800), hits=(1850, 2050), levels=W3),
     4: dict(name="Ejderha ini", paddle=27, speed=(9.9, 11.4), bricks=(1350, 1850), hits=(1950, 2150), levels=W4),
@@ -185,6 +220,7 @@ def build(spec, seed, lo, hi, cap):
 def main(out_root):
     report = []
     for wn, W in WORLDS.items():
+        if wn == 1: continue
         out = os.path.join(out_root, f"World{wn:02d}"); os.makedirs(out, exist_ok=True)
         meta = []
         lo, hi = W['speed']

@@ -11,14 +11,14 @@ namespace KasayiKir
     public struct WinInfo
     {
         public int stars, ballsAtOpen, target, bricksLeft, converted, gold;
-        public bool s2, s3;
+        public bool s2, s3, daily;
     }
 
     // Bütün ekranlar: ana menü, dünya haritası, bölüm öncesi, oyun içi, duraklatma,
     // kazanma, kaybetme ve ayarlar. Kodla kurulur (uGUI); dil değişince baştan kurulur.
-    public sealed class GameUi
+    public sealed partial class GameUi
     {
-        enum Modal { None, PreLevel, Pause, Win, Lose, Settings }
+        enum Modal { None, PreLevel, Pause, Win, Lose, Settings, Shop, Tasks, Achievements, Daily }
         enum View { Menu, Map, Hud }
 
         readonly GameController gc;
@@ -47,6 +47,7 @@ namespace KasayiKir
         int lastLosePct;
         bool lastLoseGift;
         int preLevelIndex;
+        bool preLevelDaily;
 
         public bool Blocking => modal != Modal.None || screen != View.Hud;
         public bool InGame => screen == View.Hud;
@@ -128,7 +129,11 @@ namespace KasayiKir
             else if (m == Modal.Pause) OpenPause();
             else if (m == Modal.Win) ShowWin(lastWin);
             else if (m == Modal.Lose) ShowLose(lastLosePct, lastLoseGift);
-            else if (m == Modal.PreLevel) ShowPreLevel(preLevelIndex);
+            else if (m == Modal.PreLevel) ShowPreLevel(preLevelIndex, preLevelDaily);
+            else if (m == Modal.Shop) OpenShop();
+            else if (m == Modal.Tasks) OpenTasks();
+            else if (m == Modal.Achievements) OpenAchievements();
+            else if (m == Modal.Daily) OpenDaily();
         }
 
         RectTransform NewScreen(string name, bool background)
@@ -182,23 +187,30 @@ namespace KasayiKir
             int openWorlds = 1;
             while (openWorlds < 10 && SaveSystem.TotalStars(openWorlds) >= 45) openWorlds++;
             Tile(c, "Dunyalar", Loc.T("worlds"), Loc.F("worldsSub", openWorlds), Cyan, -220, 1150, () => { gc.ContinueTarget(out int w, out _); ShowMap(w); });
-            Tile(c, "Magaza", Loc.T("shop"), Loc.T("soon"), Gold, 220, 1150, () => Toast(Loc.T("soon")));
-            Tile(c, "Gorevler", Loc.T("tasks"), Loc.T("soon"), Green, -220, 1360, () => Toast(Loc.T("soon")));
-            Tile(c, "Gunluk", Loc.T("daily"), Loc.T("soon"), Coral, 220, 1360, () => Toast(Loc.T("soon")));
-            var dv = Btn(c, "GununKasasi", null, 0, new Color32(76, 195, 255, 40), White, () => Toast(Loc.T("soon")), 0.5f);
+            Tile(c, "Magaza", Loc.T("shop"), Loc.T("shopSub"), Gold, 220, 1150, () => OpenShop(gc.MaxWorldReached >= Economy.UpgradesFromWorld ? 0 : 1));
+            var tasks = Tile(c, "Gorevler", Loc.T("tasks"), TasksSub(), Green, -220, 1360, OpenTasks);
+            Badge(tasks.transform, Progress.ClaimableTasks());
+            bool dailyReady = Progress.DailyAvailable(out _);
+            var daily = Tile(c, "Gunluk", Loc.T("daily"), dailyReady ? Loc.T("dailyReady") : Loc.T("dailyTomorrowShort"), Coral, 220, 1360, OpenDaily);
+            Badge(daily.transform, dailyReady ? 1 : 0);
+            string vsub = !Progress.VaultUnlocked ? Loc.F("vaultLocked", Progress.VaultUnlockWins)
+                        : Progress.VaultDoneToday ? Loc.T("vaultDone") : Loc.F("vaultSub", Economy.DailyVaultMultiplier);
+            var dv = Btn(c, "GununKasasi", null, 0, new Color32(76, 195, 255, 40), White, OpenDailyVault, 0.5f);
             Top((RectTransform)dv.transform, 0, 1570, 860, 150);
-            var dvt = Txt(dv.transform, "Yazi", Loc.T("dailyVault") + "\n<size=30><color=#AEB8E0>" + Loc.T("soon") + "</color></size>", 46, White);
+            var dvt = Txt(dv.transform, "Yazi", Loc.T("dailyVault") + "\n<size=30><color=#AEB8E0>" + vsub + "</color></size>", 46, White);
             Fill(dvt.rectTransform);
+            if (Progress.VaultUnlocked && !Progress.VaultDoneToday) Badge(dv.transform, 1);
         }
 
-        void Tile(Transform parent, string name, string title, string sub, Color accent, float x, float y, System.Action onClick)
+        UnityEngine.UI.Button Tile(Transform parent, string name, string title, string sub, Color accent, float x, float y, System.Action onClick)
         {
             var b = Btn(parent, name, null, 0, Card, White, onClick, 0.5f);
             Top((RectTransform)b.transform, x, y, 420, 180);
             var dot = Img(b.transform, "Renk", accent, Circle);
             Place(dot.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(28, 0), new Vector2(64, 64));
-            var t = Txt(b.transform, "Baslik", title + "\n<size=30><color=#AEB8E0>" + sub + "</color></size>", 44, White, TextAnchor.MiddleLeft);
-            Place(t.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(114, 0), new Vector2(300, 160));
+            var t = Txt(b.transform, "Baslik", title + "\n<size=27><color=#AEB8E0>" + sub + "</color></size>", 40, White, TextAnchor.MiddleLeft);
+            Place(t.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(106, 0), new Vector2(300, 160));
+            return b;
         }
 
         // ---------- dünya haritası ----------
@@ -349,11 +361,19 @@ namespace KasayiKir
             CloseModal();
             if (mapScreen != null) mapScreen.SetActive(false);
             hudScreen.SetActive(false);
+            if (menuScreen != null) Object.Destroy(menuScreen);
+            BuildMenu();
+            menuScreen.transform.SetSiblingIndex(hudScreen.transform.GetSiblingIndex() + 1);
             menuScreen.SetActive(true);
             menuPlaySub.text = Loc.F("levelN", gc.ContinueLabel());
             screen = View.Menu;
             RefreshCoins();
             gc.OnScreenChanged(false);
+            if (!dailyShownThisRun && Progress.DailyAvailable(out _))
+            {
+                dailyShownThisRun = true;
+                OpenDaily();
+            }
         }
 
         public void ShowHud()
@@ -398,18 +418,26 @@ namespace KasayiKir
             modal = Modal.None;
         }
 
-        public void ShowPreLevel(int index)
+        public void ShowPreLevel(int index) => ShowPreLevel(index, false);
+
+        public void ShowPreLevel(int index, bool daily)
         {
             preLevelIndex = index;
+            preLevelDaily = daily;
             int global = (gc.WorldNumber - 1) * 30 + index;
             int best = SaveSystem.Data.stars[global];
             var p = OpenModal(Modal.PreLevel, 960, 1420);
 
             var close = Btn(p, "Kapat", "X", 48, Card, White, ClosePreLevel, 0.5f);
             Place((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30, -30), new Vector2(110, 110));
-            var title = Txt(p, "Baslik", Loc.F("levelN", gc.LevelLabel(index)), 76, White);
+            var title = Txt(p, "Baslik", daily ? Loc.T("dailyVault") : Loc.F("levelN", gc.LevelLabel(index)), 76, daily ? (Color)Cyan : (Color)White);
             Top(title.rectTransform, 0, 60, 800, 100);
-            if (gc.IsBoss(index))
+            if (daily)
+            {
+                var ds = Txt(p, "Gunluk", Loc.F("levelN", gc.LevelLabel(index)) + "  ·  " + Loc.F("vaultSub", Economy.DailyVaultMultiplier), 34, GoldText);
+                Top(ds.rectTransform, 0, 160, 800, 50);
+            }
+            else if (gc.IsBoss(index))
             {
                 var bt = Txt(p, "Patron", Loc.T("boss"), 36, Gold);
                 Top(bt.rectTransform, 0, 160, 400, 50);
@@ -428,8 +456,10 @@ namespace KasayiKir
             var bh = Txt(p, "Gucler", Loc.T("boosters"), 36, Muted);
             Top(bh.rectTransform, 0, 610, 800, 50);
             bool[] sel = new bool[3];
-            int[] cost = { 60, 80, 50 };
-            string[] names = { Loc.T("b5"), Loc.T("bShield"), Loc.T("bWide") };
+            int[] cost = Economy.BoosterPrice;
+            int[] inv = SaveSystem.Data.boosters;
+            string[] names = { Loc.T("b5"), Loc.T("bShield") + "\n<size=28>" + Loc.F("seconds", (int)Economy.BoosterShieldSeconds) + "</size>",
+                Loc.T("bWide") + "\n<size=28>" + Loc.F("seconds", (int)Economy.BoosterWideSeconds) + "</size>" };
             var cards = new UnityEngine.UI.Image[3];
             var labels = new UnityEngine.UI.Text[3];
             for (int k = 0; k < 3; k++)
@@ -440,15 +470,24 @@ namespace KasayiKir
                 cards[k] = b.GetComponent<UnityEngine.UI.Image>();
                 labels[k] = Txt(b.transform, "Ad", names[k], 40, White);
                 Place(labels[k].rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -40), new Vector2(250, 110));
-                var coin = Img(b.transform, "Altin", Gold, Coin);
-                Place(coin.rectTransform, new Vector2(0.5f, 0f), new Vector2(1f, 0f), new Vector2(-14, 40), new Vector2(56, 56));
-                var ctx = Txt(b.transform, "Fiyat", cost[k].ToString(), 42, GoldText, TextAnchor.MiddleLeft);
-                Place(ctx.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 0f), new Vector2(0, 40), new Vector2(120, 56));
+                if (inv[k] > 0)
+                {
+                    // envanterde varsa bedava: "x2" gibi adet yazılır
+                    var cnt = Txt(b.transform, "Adet", Loc.F("owned", inv[k]), 40, Green);
+                    Place(cnt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 40), new Vector2(240, 56));
+                }
+                else
+                {
+                    var coin = Img(b.transform, "Altin", Gold, Coin);
+                    Place(coin.rectTransform, new Vector2(0.5f, 0f), new Vector2(1f, 0f), new Vector2(-14, 40), new Vector2(56, 56));
+                    var ctx = Txt(b.transform, "Fiyat", cost[k].ToString(), 42, GoldText, TextAnchor.MiddleLeft);
+                    Place(ctx.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 0f), new Vector2(0, 40), new Vector2(120, 56));
+                }
                 b.onClick.AddListener(() =>
                 {
                     int spent = 0;
-                    for (int j = 0; j < 3; j++) if (sel[j]) spent += cost[j];
-                    if (!sel[kk] && SaveSystem.Data.gold - spent < cost[kk]) { Toast(Loc.T("notEnoughGold")); return; }
+                    for (int j = 0; j < 3; j++) if (sel[j] && inv[j] == 0) spent += cost[j];
+                    if (!sel[kk] && inv[kk] == 0 && SaveSystem.Data.gold - spent < cost[kk]) { Toast(Loc.T("notEnoughGold")); return; }
                     sel[kk] = !sel[kk];
                     cards[kk].color = sel[kk] ? Gold : Card;
                     labels[kk].color = sel[kk] ? (Color)Ink : (Color)White;
@@ -458,12 +497,13 @@ namespace KasayiKir
             var start = Btn(p, "Basla", Loc.T("start"), 84, Gold, Ink, () =>
             {
                 int spent = 0;
-                for (int j = 0; j < 3; j++) if (sel[j]) spent += cost[j];
+                for (int j = 0; j < 3; j++) if (sel[j] && inv[j] == 0) spent += cost[j];
                 if (spent > SaveSystem.Data.gold) { Toast(Loc.T("notEnoughGold")); return; }
                 SaveSystem.Data.gold -= spent;
+                for (int j = 0; j < 3; j++) if (sel[j] && inv[j] > 0) inv[j]--;
                 SaveSystem.Save();
                 ShowHud();
-                gc.PlayLevel(index, sel[0], sel[1], sel[2]);
+                gc.PlayLevel(index, sel[0], sel[1], sel[2], daily);
             }, 0.6f);
             Top((RectTransform)start.transform, 0, 1110, 780, 190);
             var gold = Txt(p, "Altinim", Loc.F("yourGold", Num(SaveSystem.Data.gold)), 32, GoldText);
@@ -520,7 +560,8 @@ namespace KasayiKir
             var lines = ok + Loc.T("s1done") + end + "\n" +
                         (w.s2 ? ok : no) + Loc.F("s2line", Num(w.ballsAtOpen), Num(w.target)) + end + "\n" +
                         (w.s3 ? ok + Loc.T("s3done") : no + Loc.F("s3left", Num(w.bricksLeft))) + end + "\n\n" +
-                        "<size=30>" + Loc.F("ballsToGold", Num(w.converted)) + "</size>";
+                        "<size=30>" + Loc.F("ballsToGold", Num(w.converted)) + "</size>" +
+                        (w.daily ? "\n<size=32><color=#4CC3FF>" + Loc.F("vaultSub", Economy.DailyVaultMultiplier) + "</color></size>" : "");
             var d = Txt(p, "Detay", lines, 38, Muted);
             Top(d.rectTransform, 0, 610, 900, 330);
             var next = Btn(p, "Sonraki", Loc.T("nextLevel"), 64, Gold, Ink, () => { CloseModal(); gc.NextLevel(); }, 0.6f);
@@ -653,6 +694,9 @@ namespace KasayiKir
             var stress = Btn(devGroup.transform, "HizTesti", Loc.T("stress"), 24, Gold, Ink, gc.StressTest, 0.5f);
             Place((RectTransform)stress.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24, -275), new Vector2(210, 90));
             hudButtons.Add((RectTransform)stress.transform);
+            var win = Btn(devGroup.transform, "Kazan", Loc.T("devWin"), 24, Green, Ink, gc.DebugWin, 0.5f);
+            Place((RectTransform)win.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24, -375), new Vector2(210, 90));
+            hudButtons.Add((RectTransform)win.transform);
 
             powersT = Txt(h, "Gucler", powersText, 34, GoldText);
             Place(powersT.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 30), new Vector2(1000, 56));
@@ -757,6 +801,10 @@ namespace KasayiKir
                     if (screen == View.Hud && gc.IsPaused) OpenPause(); else CloseModal();
                     return;
                 case Modal.PreLevel: ClosePreLevel(); return;
+                case Modal.Achievements: OpenTasks(); return;
+                case Modal.Shop:
+                case Modal.Tasks:
+                case Modal.Daily: CloseModal(); if (screen == View.Menu) ShowMenu(); return;
                 case Modal.Win:
                 case Modal.Lose: gc.QuitLevel(); ShowMap(gc.WorldNumber); return;
             }

@@ -18,152 +18,152 @@ MonoBehaviour:
   defaultBallSpeed: 10
   levels:
   - map: {fileID: 2800000, guid: e8a1f96f8b3834709a1f59ce37a9d5d6, type: 3}
-    startBalls: 1
-    twoStarBalls: 145
-    ballSpeed: 9
+    startBalls: 3
+    twoStarBalls: 165
+    ballSpeed: 9.8
     boss: 0
   - map: {fileID: 2800000, guid: 673be280e6cdf4f8d81101c5ed26ae74, type: 3}
-    startBalls: 1
-    twoStarBalls: 150
-    ballSpeed: 9.05
+    startBalls: 3
+    twoStarBalls: 840
+    ballSpeed: 9.84
     boss: 0
   - map: {fileID: 2800000, guid: 7c3791391cfd24d65b3c05380ada123b, type: 3}
-    startBalls: 1
-    twoStarBalls: 145
-    ballSpeed: 9.1
+    startBalls: 3
+    twoStarBalls: 335
+    ballSpeed: 9.88
     boss: 0
   - map: {fileID: 2800000, guid: 09b365422e2cb42d5b04472873ea81c0, type: 3}
-    startBalls: 1
-    twoStarBalls: 130
-    ballSpeed: 9.16
+    startBalls: 3
+    twoStarBalls: 205
+    ballSpeed: 8.51
     boss: 0
   - map: {fileID: 2800000, guid: 2c4900af8a60c48ee99277bbed09a2a3, type: 3}
-    startBalls: 1
-    twoStarBalls: 155
-    ballSpeed: 9.21
+    startBalls: 3
+    twoStarBalls: 235
+    ballSpeed: 9.97
     boss: 0
   - map: {fileID: 2800000, guid: 3bac83a9f618c4c189127c532aaa5bcc, type: 3}
     startBalls: 1
-    twoStarBalls: 135
-    ballSpeed: 9.26
+    twoStarBalls: 485
+    ballSpeed: 10.01
     boss: 0
   - map: {fileID: 2800000, guid: 49fbf40e0687446c1be2ffbc3f685796, type: 3}
     startBalls: 1
-    twoStarBalls: 130
-    ballSpeed: 9.31
+    twoStarBalls: 335
+    ballSpeed: 8
     boss: 0
   - map: {fileID: 2800000, guid: 127865dfdcc0f4cc7b7978750e1f763f, type: 3}
     startBalls: 1
-    twoStarBalls: 160
-    ballSpeed: 9.36
+    twoStarBalls: 920
+    ballSpeed: 9.56
     boss: 0
   - map: {fileID: 2800000, guid: e90b8d6f53a244f6bb5a87c08630550b, type: 3}
     startBalls: 1
-    twoStarBalls: 165
-    ballSpeed: 9.41
+    twoStarBalls: 470
+    ballSpeed: 10.13
     boss: 0
   - map: {fileID: 2800000, guid: 6cfd4e9862edc4c8a89b578bc1f6b298, type: 3}
     startBalls: 1
-    twoStarBalls: 145
-    ballSpeed: 9.77
+    twoStarBalls: 515
+    ballSpeed: 9.61
     boss: 1
   - map: {fileID: 2800000, guid: 625378ab07ab54861b930c71da79ba38, type: 3}
     startBalls: 1
-    twoStarBalls: 130
-    ballSpeed: 9.52
+    twoStarBalls: 300
+    ballSpeed: 10.21
     boss: 0
   - map: {fileID: 2800000, guid: d958df33fdb8a4723b6c2349d25bc4ba, type: 3}
     startBalls: 1
-    twoStarBalls: 160
-    ballSpeed: 9.57
+    twoStarBalls: 375
+    ballSpeed: 10.26
     boss: 0
   - map: {fileID: 2800000, guid: 40efda94c54b14866bc6f3f4fe5cd52f, type: 3}
-    startBalls: 3
-    twoStarBalls: 135
-    ballSpeed: 9.62
+    startBalls: 1
+    twoStarBalls: 570
+    ballSpeed: 10.3
     boss: 0
   - map: {fileID: 2800000, guid: e00a3e8c20fe040acb0bc63827a9224a, type: 3}
     startBalls: 1
-    twoStarBalls: 170
-    ballSpeed: 9.67
+    twoStarBalls: 360
+    ballSpeed: 9.58
     boss: 0
   - map: {fileID: 2800000, guid: c9cbebdc5d6ac46499013a633338554c, type: 3}
     startBalls: 1
-    twoStarBalls: 140
-    ballSpeed: 9.72
+    twoStarBalls: 310
+    ballSpeed: 9.27
     boss: 0
   - map: {fileID: 2800000, guid: a3dfd81fb27a4402b821cd8c9c3a539f, type: 3}
     startBalls: 1
-    twoStarBalls: 140
-    ballSpeed: 9.78
+    twoStarBalls: 615
+    ballSpeed: 10.26
     boss: 0
   - map: {fileID: 2800000, guid: 1e3fdc861e7cf490b85345597684c8d6, type: 3}
-    startBalls: 3
-    twoStarBalls: 150
-    ballSpeed: 9.83
+    startBalls: 1
+    twoStarBalls: 455
+    ballSpeed: 8.65
     boss: 0
   - map: {fileID: 2800000, guid: ed9acd34448a248558eb81e44a2f2480, type: 3}
     startBalls: 1
-    twoStarBalls: 135
-    ballSpeed: 9.88
+    twoStarBalls: 45
+    ballSpeed: 8.59
     boss: 0
   - map: {fileID: 2800000, guid: b571090593ce743f99fa073566012ee6, type: 3}
     startBalls: 1
-    twoStarBalls: 165
-    ballSpeed: 9.93
+    twoStarBalls: 820
+    ballSpeed: 8.36
     boss: 0
   - map: {fileID: 2800000, guid: 2635d478cb640465f9ec6cafcf6bb6e9, type: 3}
     startBalls: 1
-    twoStarBalls: 140
-    ballSpeed: 10.28
+    twoStarBalls: 660
+    ballSpeed: 10.89
     boss: 1
   - map: {fileID: 2800000, guid: 234a1f64569744986a489718f3e888be, type: 3}
     startBalls: 1
-    twoStarBalls: 130
-    ballSpeed: 10.03
+    twoStarBalls: 270
+    ballSpeed: 10.63
     boss: 0
   - map: {fileID: 2800000, guid: e4add0f2390ba48e49f0bfaba63ec0c1, type: 3}
     startBalls: 1
-    twoStarBalls: 165
-    ballSpeed: 10.09
+    twoStarBalls: 420
+    ballSpeed: 10.67
     boss: 0
   - map: {fileID: 2800000, guid: 94617e1c8b35b41edae95179ee5c1996, type: 3}
-    startBalls: 1
-    twoStarBalls: 165
-    ballSpeed: 10.14
+    startBalls: 2
+    twoStarBalls: 850
+    ballSpeed: 8.51
     boss: 0
   - map: {fileID: 2800000, guid: 5f6f9bd29203341438d3e997e4d57488, type: 3}
-    startBalls: 3
-    twoStarBalls: 135
-    ballSpeed: 10.19
+    startBalls: 1
+    twoStarBalls: 465
+    ballSpeed: 10.75
     boss: 0
   - map: {fileID: 2800000, guid: 16694996c7db840d7915ba01a5247139, type: 3}
     startBalls: 1
-    twoStarBalls: 140
-    ballSpeed: 10.24
+    twoStarBalls: 825
+    ballSpeed: 9.41
     boss: 0
   - map: {fileID: 2800000, guid: d959e4f3e1feb4598b8b059bf446e372, type: 3}
     startBalls: 1
-    twoStarBalls: 165
-    ballSpeed: 10.29
+    twoStarBalls: 460
+    ballSpeed: 10.83
     boss: 0
   - map: {fileID: 2800000, guid: 044a242a51af74d76ae659d46a75b3a0, type: 3}
-    startBalls: 3
-    twoStarBalls: 130
-    ballSpeed: 10.34
+    startBalls: 1
+    twoStarBalls: 630
+    ballSpeed: 10.88
     boss: 0
   - map: {fileID: 2800000, guid: d3acc7d37cbcd4301adcbb274069323f, type: 3}
     startBalls: 1
-    twoStarBalls: 140
-    ballSpeed: 10.4
+    twoStarBalls: 305
+    ballSpeed: 9.1
     boss: 0
   - map: {fileID: 2800000, guid: d46589e8efbb1422dbc5cafd01a14e32, type: 3}
     startBalls: 1
-    twoStarBalls: 170
-    ballSpeed: 10.45
+    twoStarBalls: 75
+    ballSpeed: 10.07
     boss: 0
   - map: {fileID: 2800000, guid: 6fe59167a502f48d18003a015dd18321, type: 3}
     startBalls: 1
-    twoStarBalls: 155
-    ballSpeed: 10.8
+    twoStarBalls: 780
+    ballSpeed: 11.3
     boss: 1

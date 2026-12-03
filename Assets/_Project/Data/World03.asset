@@ -14,156 +14,156 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::KasayiKir.WorldConfig
   worldNumber: 3
   worldName: "Firavun mezar\u0131"
-  paddleWidthPercent: 28
+  paddleWidthPercent: 27
   defaultBallSpeed: 10
   levels:
   - map: {fileID: 2800000, guid: 139b9570a592f4706914843312f9678a, type: 3}
     startBalls: 1
-    twoStarBalls: 140
-    ballSpeed: 9.6
+    twoStarBalls: 105
+    ballSpeed: 9.31
     boss: 0
   - map: {fileID: 2800000, guid: f33bd0827d36d425aac4531a273aa2f3, type: 3}
     startBalls: 1
-    twoStarBalls: 150
-    ballSpeed: 9.65
+    twoStarBalls: 750
+    ballSpeed: 8.44
     boss: 0
   - map: {fileID: 2800000, guid: 935dc65c175de4ba0bbf7f1365173998, type: 3}
     startBalls: 1
-    twoStarBalls: 145
-    ballSpeed: 9.7
+    twoStarBalls: 465
+    ballSpeed: 8.48
     boss: 0
   - map: {fileID: 2800000, guid: c7e6a7cb3383b401b91a20ccf3cd5a77, type: 3}
     startBalls: 1
-    twoStarBalls: 135
-    ballSpeed: 9.76
+    twoStarBalls: 370
+    ballSpeed: 8.52
     boss: 0
   - map: {fileID: 2800000, guid: caf8b99eec35445e9bdccc05daa53bed, type: 3}
     startBalls: 1
-    twoStarBalls: 150
-    ballSpeed: 9.81
+    twoStarBalls: 495
+    ballSpeed: 10.38
     boss: 0
   - map: {fileID: 2800000, guid: bcab5ff8d56d544238e182f06d1c8339, type: 3}
     startBalls: 1
-    twoStarBalls: 150
-    ballSpeed: 9.86
+    twoStarBalls: 390
+    ballSpeed: 8.74
     boss: 0
   - map: {fileID: 2800000, guid: 23ae2a61839e04ff3b60e72518a0d12e, type: 3}
     startBalls: 1
-    twoStarBalls: 135
-    ballSpeed: 9.91
+    twoStarBalls: 290
+    ballSpeed: 10.11
     boss: 0
   - map: {fileID: 2800000, guid: 003aeb4e097854efbaa22779ccbfcba9, type: 3}
     startBalls: 1
-    twoStarBalls: 140
-    ballSpeed: 9.96
+    twoStarBalls: 435
+    ballSpeed: 10.89
     boss: 0
   - map: {fileID: 2800000, guid: f101d6e01f5a345fc892205394045078, type: 3}
     startBalls: 1
-    twoStarBalls: 140
-    ballSpeed: 10.01
+    twoStarBalls: 345
+    ballSpeed: 10.93
     boss: 0
   - map: {fileID: 2800000, guid: 6650802e08187430183bbcb98905a059, type: 3}
-    startBalls: 1
-    twoStarBalls: 145
-    ballSpeed: 10.37
+    startBalls: 3
+    twoStarBalls: 470
+    ballSpeed: 9.07
     boss: 1
   - map: {fileID: 2800000, guid: 57365d7268d7c47b189d901d70da45a7, type: 3}
     startBalls: 1
-    twoStarBalls: 135
-    ballSpeed: 10.12
+    twoStarBalls: 310
+    ballSpeed: 11.01
     boss: 0
   - map: {fileID: 2800000, guid: d17aed9b0673445469c56214582dda64, type: 3}
     startBalls: 1
-    twoStarBalls: 155
-    ballSpeed: 10.17
+    twoStarBalls: 775
+    ballSpeed: 9.89
     boss: 0
   - map: {fileID: 2800000, guid: d492287d8fcb7424798fcee5f01e1258, type: 3}
     startBalls: 1
-    twoStarBalls: 155
-    ballSpeed: 10.22
+    twoStarBalls: 745
+    ballSpeed: 8.93
     boss: 0
   - map: {fileID: 2800000, guid: e5653efdc829f49479945be0e33300bf, type: 3}
     startBalls: 1
-    twoStarBalls: 135
-    ballSpeed: 10.27
+    twoStarBalls: 325
+    ballSpeed: 10.05
     boss: 0
   - map: {fileID: 2800000, guid: a3a64fd25c7094ef9bbdc31202069e5c, type: 3}
-    startBalls: 3
-    twoStarBalls: 135
-    ballSpeed: 10.32
+    startBalls: 1
+    twoStarBalls: 185
+    ballSpeed: 9.82
     boss: 0
   - map: {fileID: 2800000, guid: cfc0d5671fa78493282a7fc8dc99d784, type: 3}
     startBalls: 1
-    twoStarBalls: 160
-    ballSpeed: 10.38
+    twoStarBalls: 470
+    ballSpeed: 9.46
     boss: 0
   - map: {fileID: 2800000, guid: 9fd07d7baed874d15b53a8694e7b9247, type: 3}
     startBalls: 1
-    twoStarBalls: 145
-    ballSpeed: 10.43
+    twoStarBalls: 310
+    ballSpeed: 11.26
     boss: 0
   - map: {fileID: 2800000, guid: 13b185b269445469fb3153989bd436fb, type: 3}
     startBalls: 1
-    twoStarBalls: 160
-    ballSpeed: 10.48
+    twoStarBalls: 405
+    ballSpeed: 9.1
     boss: 0
   - map: {fileID: 2800000, guid: 9ec935ef616bf40d0940fa392ad08266, type: 3}
     startBalls: 1
-    twoStarBalls: 155
-    ballSpeed: 10.53
+    twoStarBalls: 490
+    ballSpeed: 10.91
     boss: 0
   - map: {fileID: 2800000, guid: 329d2b90c92194a4fab2649f1fc123b6, type: 3}
     startBalls: 1
-    twoStarBalls: 135
-    ballSpeed: 10.88
+    twoStarBalls: 350
+    ballSpeed: 11.69
     boss: 1
   - map: {fileID: 2800000, guid: 3b042bcd7fece4188821d53cc19e6e2a, type: 3}
-    startBalls: 1
-    twoStarBalls: 140
-    ballSpeed: 10.63
+    startBalls: 3
+    twoStarBalls: 100
+    ballSpeed: 9.23
     boss: 0
   - map: {fileID: 2800000, guid: 022b44ba0cd3044a5a422900d2b09841, type: 3}
     startBalls: 1
-    twoStarBalls: 140
-    ballSpeed: 10.69
+    twoStarBalls: 350
+    ballSpeed: 11.47
     boss: 0
   - map: {fileID: 2800000, guid: 40a46d06cd3cf491cae8c359df2037d9, type: 3}
-    startBalls: 1
-    twoStarBalls: 160
-    ballSpeed: 10.74
+    startBalls: 2
+    twoStarBalls: 430
+    ballSpeed: 9.31
     boss: 0
   - map: {fileID: 2800000, guid: bc2931aefa7f042d2babd53161e2d3d0, type: 3}
-    startBalls: 3
-    twoStarBalls: 140
-    ballSpeed: 10.79
+    startBalls: 1
+    twoStarBalls: 320
+    ballSpeed: 11.55
     boss: 0
   - map: {fileID: 2800000, guid: 036c8fcb098e54006976b70ad83ff761, type: 3}
-    startBalls: 1
-    twoStarBalls: 165
-    ballSpeed: 10.84
+    startBalls: 2
+    twoStarBalls: 585
+    ballSpeed: 9.56
     boss: 0
   - map: {fileID: 2800000, guid: f285a66c1e14f4a51b091e428004a6a1, type: 3}
     startBalls: 1
-    twoStarBalls: 155
-    ballSpeed: 10.89
+    twoStarBalls: 420
+    ballSpeed: 11.63
     boss: 0
   - map: {fileID: 2800000, guid: 0970fe8c83ac345e4a9a5c19f6777304, type: 3}
     startBalls: 1
-    twoStarBalls: 140
-    ballSpeed: 10.94
+    twoStarBalls: 225
+    ballSpeed: 11.68
     boss: 0
   - map: {fileID: 2800000, guid: 7212a30b053d24e86ac2ca6fad868f1b, type: 3}
-    startBalls: 1
-    twoStarBalls: 160
-    ballSpeed: 11
+    startBalls: 3
+    twoStarBalls: 910
+    ballSpeed: 9.52
     boss: 0
   - map: {fileID: 2800000, guid: 76c8ab684cf8341339436bd38a8874a4, type: 3}
     startBalls: 1
-    twoStarBalls: 145
-    ballSpeed: 11.05
+    twoStarBalls: 670
+    ballSpeed: 9.56
     boss: 0
   - map: {fileID: 2800000, guid: a08df0cb4bae64fe9b5419f3deb7645f, type: 3}
     startBalls: 1
-    twoStarBalls: 150
-    ballSpeed: 11.4
+    twoStarBalls: 385
+    ballSpeed: 12.1
     boss: 1

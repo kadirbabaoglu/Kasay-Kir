@@ -136,12 +136,13 @@ Oyun 5 dünya × 30 bölüm = 150 bölümle çıkar; 6.–10. dünyalar aylık g
 
 Her dünyanın klasöründe (`Assets/_Project/Levels/WorldNN`) PNG'lerin yanında bir `levels.json` durur: başlangıç top sayısı, 2. yıldız hedefi, top hızı ve patron bilgisi. Unity menüsündeki **Kasayı Kır → Dünyaları PNG'lerden kur** bunlardan dünya dosyalarını kurar (levels.json değişince kendiliğinden de kurulur). levels.json'da dünyanın adı ve raket genişliği de durur. 1. dünyanın 30 bölümü `Tools/gen_world01.py`, 2.–5. dünyaların 120 bölümü `Tools/gen_worlds.py` (şablonlar `Tools/levelgen.py`) ile üretilir; her bölümde bütün tuğlalara ulaşılabildiği (anahtar kapılar kapalıyken, diğerleri kapılar açıkken) kontrol edilir ve toplam vuruş dünyanın sınırında tutulur.
 
-**Zorluk nasıl artar** (bölüm ilerledikçe):
+**Zorluk nasıl artar** (bölüm ilerledikçe; sayılar ve yöntem için "Zorluk ve ilerleme modeli"):
 
 - Tuğla sayısı ve kasanın ne kadar derinde olduğu artar.
 - Huniler daralır, duvarlar labirente döner.
 - Sert tuğla oranı yükselir.
-- Top hızı artar, raket küçülür.
+- Top hızı dünya içinde yükselir (1. dünyada 8,8 → 10,0; 5. dünyada 10,2 → 11,4; patronlarda +0,3).
+- Raket dünyadan dünyaya küçülür: ekranın %30 / 28 / 27 / 24 / 24'ü.
 - Bazı bölümler 3 topla başlar ama kasası çok derindedir.
 
 **Ritim:** Her 10. bölüm bir "patron kasası"dır: dünyasının en büyük ve en karışık kasası (her dünyanın en karmaşık yapısı; 10. dünyada 3.000 vuruşa kadar).
@@ -156,9 +157,84 @@ Her dünyanın klasöründe (`Assets/_Project/Levels/WorldNN`) PNG'lerin yanınd
 
 Bir sonraki dünya, önceki dünyanın 90 yıldızından 45'i toplanınca açılır. Bölümler 60–150 saniye sürer.
 
-**Uyarlanan zorluk:** Aynı bölüm 3 kez kaybedilirse sonraki denemede +3 top ve geniş raket hediye edilir.
+**Uyarlanan zorluk:** Aynı bölüm 3 kez kaybedilirse sonraki denemede +3 top ve bütün bölüm boyu geniş raket hediye edilir. Ölçümde hediyeli denemenin kazanma olasılığı ortalama 0,95; en zor bölümde bile beklenen deneme sayısı 2,8'i geçmez.
 
-## Ekonomi, mağaza ve reklam
+## Zorluk ve ilerleme modeli
+
+Zorluk göz kararı değil, ölçülerek ayarlandı. Ölçüm aracı `Tools/sim`: oyunun top ve tuğla kurallarını (top hareketi, +1 top, sert/buz/patlayan/çoğaltan tuğla, kapsüller, kalkan) birebir taklit eden ekransız bir simülatör ve raketi süren bir bot. Bir bölüm saniyenin altında oynanır; her bölüm her bot için 64 farklı rastgele tohumla oynatılıp kazanma olasılığı ölçülür.
+
+**Bot oyuncular** (aynı haritada üç beceri):
+
+| Bot | Raket hızı | Karar aralığı | Nişan hatası | Kapsül ilgisi | Kimi temsil eder |
+| --- | --- | --- | --- | --- | --- |
+| Zayıf | 9 | 0,26 sn | 0,40 | yok | İlk kez oynayan, dikkati dağınık |
+| Orta | 14 | 0,16 sn | 0,22 | orta | Hedef oyuncu; eğri buna göre ayarlanır |
+| İyi | 22 | 0,09 sn | 0,10 | yüksek | Tür oyunlarında deneyimli |
+
+**Hedef eğrisi.** Orta oyuncunun bir bölümü ilk denemede kazanma olasılığı p için hedef:
+
+- Dünya başı ve sonu: a = 0,92 / 0,88 / 0,85 / 0,82 / 0,79; z = 0,62 / 0,58 / 0,55 / 0,52 / 0,50.
+- Dünya içinde doğrusal iniş: p = a − (a − z) × (i − 1) / 29 (i = bölüm sırası).
+- Testere dişi: tek numaralı bölüm +0,04, çift numaralı −0,04 (zor–kolay nefes ritmi).
+- Ödül bölümleri (11, 21) 0,95; ardındaki iki bölüm +0,05 (ödülden sonra sert düşüş olmasın).
+- Patron (10, 20, 30): eğrinin 0,12 altı.
+- Bütün hedefler 0,35–0,97 arasında tutulur.
+
+Böylece her dünya kolay başlar, zorlaşır; bir sonraki dünya bir öncekinin sonundan biraz daha kolay açılır (testere dişi büyük ölçekte de tekrarlanır).
+
+**Ayar düğmeleri** (etkisi büyükten küçüğe):
+
+1. Harita: her bölüm için şablondan 6–12 farklı yapı üretilir (duvar aralıkları, tünel sayısı, sert tuğla oranı, kasanın derinliği); hedefe en yakın olanı seçilir (`tune2.py`).
+2. Top hızı: dünyanın hız rampası ±1,2 içinde, ikili aramayla hedefe çekilir; sonra rampanın en çok 1,0 üstüne kırpılır.
+3. Raket genişliği: dünya başına tek değer. 4. dünyada çoğaltan tuğlalar top sayısını patlattığı için %27'lik raketle orta p 0,80 çıktı (hedef 0,69); raket tarandı: %25 → 0,73, %24 → 0,70, %23 → 0,67. Seçilen: %30 / 28 / 27 / 24 / 24.
+4. Başlangıç top sayısı (1 ya da 3).
+
+**Sonuç** (150 bölüm, orta bot, 64 tohum):
+
+| Dünya | Hedef p | Orta p | Zayıf p | İyi p | Hız | Raket | Beklenen deneme | Süre | Beklenen yıldız | P(45 yıldız) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 0,78 | 0,83 | 0,31 | 0,95 | 8,0–11,3 | %30 | 37 | 47 dk | 49,3 | 0,95 |
+| 2 | 0,74 | 0,73 | 0,19 | 0,95 | 8,7–11,3 | %28 | 43 | 65 dk | 48,7 | 0,93 |
+| 3 | 0,71 | 0,69 | 0,17 | 0,94 | 8,4–12,1 | %27 | 45 | 58 dk | 51,5 | 0,99 |
+| 4 | 0,69 | 0,70 | 0,24 | 0,97 | 8,9–12,4 | %24 | 45 | 38 dk | 49,1 | 0,95 |
+| 5 | 0,66 | 0,63 | 0,11 | 0,95 | 9,1–12,7 | %24 | 48 | 54 dk | 50,9 | 0,98 |
+
+- Hedeften sapma: ortalama mutlak 0,095, RMS 0,125. 150 bölümün 89'u ±0,10, 122'si ±0,15 içinde.
+- Patronlar ortalamada tam yerinde (ölçülen 0,55, hedef 0,54) ama tek tek dağınık.
+- Bir orta oyuncu 5 dünyayı ≈218 denemede, ≈4 saat 20 dakikada bitirir; kazanılan bir bölüm ortalama 74 saniye sürer.
+- "Beklenen deneme", 3 kayıptan sonraki hediyeli deneme hesaba katılarak bulunur.
+- Yıldız sayıları bölüm başına 1 / 2 / 3 yıldız olasılıklarından tam dağılımla hesaplandı. Bir sonraki dünyanın kilidi (45 yıldız), orta oyuncu için her dünyada %93–99 olasılıkla, tekrar oynamadan açılır. Zayıf oyuncu tekrar oynayarak ve hediyeli denemelerle ilerler.
+
+**2. yıldız eşiği:** Orta botun kazandığı denemelerde kasa açılırken ekranda kalan top sayısının %40'lık dilimi, 5'e yuvarlanır. Yani orta oyuncu kazandığı denemelerin ≈%60'ında 2. yıldızı alır. 3. yıldız (bütün tuğlalar) bilerek zor bırakıldı.
+
+**Hâlâ hedefin dışında kalanlar** (|sapma| > 0,15):
+
+- Kolay kalanlar (16): 1-22, 1-24, 2-18, 2-24, 3-9, 3-24, 3-30, 4-4, 4-13, 4-14, 4-18, 4-23, 4-24, 4-30, 5-22, 5-29.
+- Zor kalanlar (12): 2-6, 2-20, 2-30, 3-10, 3-21, 3-29, 4-6, 4-7, 4-8, 4-15, 4-25, 5-7.
+- En büyük iki sapma patronlarda: 4-30 çok kolay (0,75, hedef 0,40), 2-30 çok zor (0,30, hedef 0,46).
+
+Bunlar ya şablonun bütün varyantlarında hedefe inmeyen yapılar, ya da hız sınırına (rampa +1,0) dayanan bölümler. Gerçek oyuncu verisi gelince ilk düzeltilecekler bunlar.
+
+**Hazırlık güçleri.** Her güç 50 bölümde × 40 tohumla, güçlü ve güçsüz oynatıldı:
+
+| Güç | Etki | Δp ortalama | Δp zor bölümde (p < 0,6) | Kazandırdığı deneme (zor) | Fiyat |
+| --- | --- | --- | --- | --- | --- |
+| +5 top | Bölüme 5 top fazla başla | +0,06 | +0,14 | 0,44 | 130 |
+| Kalkan | İlk 15 saniye | +0,10 | +0,14 | 0,41 | 120 |
+| Geniş raket | İlk 25 saniye | +0,09 | +0,19 | 0,52 | 150 |
+
+- İlk tasarımda geniş raket bütün bölüm boyu sürüyordu: Δp +0,24, tek başına bir dünyanın zorluğunu siliyordu. 25 saniyeye indirildi; artık üç güç birbirine yakın.
+- Kalkan 8 saniyeyken Δp yalnız +0,05'ti; 15 saniyeye çıkarıldı.
+- Fiyat kuralı: zor bölümde kazandırdığı denemenin altın değerinin ≈%70'i. Bir deneme ortalama 427 altın getiriyor (toplam gelir / toplam deneme). Zor bölümde iyi alım, kolay bölümde kötü alım olur; oyuncu gücü kendiliğinden gereken yerde kullanır.
+- Her denemede bir güç alan oyuncu gelirinin ≈%30'unu güce harcar ve görünümleri çok daha geç alır. Zorluk satın alınabilir ama bedava değil.
+
+**Güç yükseltmeleri.** Bölüm içi dört gücün süresine 5 seviyede +1'er saniye. Ölçüm: dördüne birden +5 saniye, orta oyuncunun kazanma olasılığını değiştirmiyor (0,652 → 0,651; 40 bölüm × 48 tohum). Bu güçlerin kapsülleri seyrek düşer, etkileri kısa sürer. Sonuçları:
+
+- Yükseltmeler "his" alımıdır: güç daha uzun sürer, oyun daha eğlenceli hissettirir ama zorluk eğrisi yükseltmeden bağımsızdır. Hiç yükseltme almayan oyuncu da aynı eğriyi yaşar.
+- Ucuz tutuldu: seviye fiyatları 300, 550, 850, 1.150, 1.500 (bir güç 4.350, dördü 17.400).
+- İlerleme aşaması: N. dünyaya ulaşan oyuncu her gücü en çok N. seviyeye çıkarabilir (2. dünyada 2, 5. dünyada 5). Böylece yükseltmeler tek seferde bitmez, her yeni dünya bir alışveriş turu açar.
+
+**Gerçek oyuncuyla düzeltme planı (8. adımdaki istatistikle).** Bot, gerçek oyuncunun kendisi değil; zayıf ile iyi arasındaki fark (0,1–0,3 ile 0,95) gerçek oyuncuların dağılımının ne kadar geniş olabileceğini gösteriyor. Yayından sonra her bölüm için toplanacaklar: deneme sayısı, kazanma, kasa açılırken top sayısı, süre, kullanılan güç. Her bölümde gerçek p'nin orta bota göre sapması bulunur. Önce bütün dünyaya ortak bir kayma (raket ya da hız), sonra tek tek bölümlerde hız düzeltmesi yapılır. 2. yıldız eşikleri gerçek top dağılımının %40'lık diliminden yeniden hesaplanır.
 
 Tek para birimi altındır; gelir reklamdan gelir ve reklamlar az tutulur (Kadir'in "çok reklam olmasın" kuralı).
 
@@ -167,21 +243,43 @@ Tek para birimi altındır; gelir reklamdan gelir ve reklamlar az tutulur (Kadir
 - Kasa açılınca ekranda kalan her top 1 altın. Bu, topları hayatta tutmayı ödüllendirir.
 - Yıldız başına 10 altın.
 - Elmas tuğlalar (5'er altın).
+- Günün Kasası: o bölümün altını 2 katı.
 - Günlük ödül, günlük görevler ve başarımlar.
 
-**Bölüm başına altın (hesap, 2.–5. dünya ortalaması):** Kasa açılırken ekranda ortalama 2. yıldız hedefi kadar top (≈160) kaldığı, tuğlaların ≈%75'inin kırıldığı ve 2 yıldız alındığı varsayılır. Normal bölüm: 160 top + 20 yıldız altını + 21 elmas × 0,75 × 5 ≈ 78 → **≈260 altın**. Ödül bölümü 150 elmasla: 150 top + 25 + 150 × 0,75 × 5 ≈ 560 → **≈740 altın (≈2,8 kat)**. İlk taslakta ödül bölümünde ≈900 elmas vardı: ≈3.550 altın, normalin ≈14 katı; 8 ödül bölümü 2.–5. dünyaların bütün bölüm altınının %46'sını veriyor ve tek bölümle bir gücün bütün yükseltmeleri (3.650) neredeyse alınabiliyordu. Bu yüzden 150'ye indirildi: ödül bölümü bir orta yükseltme (600–1.000) kadar kazandırır.
+**Bölüm başına altın (ölçüldü, orta bot):** Kasa açılırken ekranda kalan toplar beklenenden çok: 4. dünyada çoğaltanlar yüzünden 400–500 top sık görülüyor. Kazanılan bölüm başına altın dağılımı çarpık: 2.–5. dünyada medyan 562, ortalama 928. Fiyatlarda birim olarak medyan kullanılır (`Economy.LevelIncome` = 560). Ödül bölümleri (11, 21) normal bölümün ≈1,9 katı verir (medyan 1.035 / 545). Bir orta oyuncu 150 bölümü ilk kez geçerken ≈93.000 altın toplar (dünya sonlarında 17.600 / 33.700 / 53.900 / 74.900 / 93.200).
 
-**Mağaza** (öneri fiyatlar, oynayarak dengelenecek):
+**Yan gelir** (günde 20 dakika oynayan oyuncu varsayımıyla, 5 dünya ≈14 gün):
+
+- Günlük ödül: haftada 2.200.
+- Görevler: günde ≈660 ve üçü bitince bir hazırlık gücü.
+- Başarımlar: toplam 11.700.
+- 5. dünya sonuna kadar yan gelir ≈24.500 eder; toplam gelirin ≈%21'i.
+
+**Mağaza.** Fiyatlar gelir modelinden hesaplandı (`Tools/sim/econ.py`, kod: `Economy.cs`):
 
 | Ürün | Fiyat (altın) |
 | --- | --- |
-| Başlangıçta +5 top (tek bölüm) | 60 |
-| Baştan kalkan çizgisi (tek bölüm) | 80 |
-| Baştan geniş raket (tek bölüm) | 50 |
-| Güç süresi yükseltmesi (5 seviye) | 150, 300, 600, 1.000, 1.600 |
-| Raket görünümü (renk ve şekil) | 300–1.500 |
-| Top görünümü ve izi | 300–1.200 |
-| Kırılma efekti (konfeti, cam, piksel, alev) | 500–2.000 |
+| +5 top (tek bölüm) | 130 |
+| Kalkan, ilk 15 saniye (tek bölüm) | 120 |
+| Geniş raket, ilk 25 saniye (tek bölüm) | 150 |
+| Güç süresi yükseltmesi (5 seviye, N. dünyada en çok N. seviye) | 300, 550, 850, 1.150, 1.500 |
+| Raket rengi (5 renk) | 2.200, 3.400, 5.000, 6.800, 9.500 |
+| Top ve iz rengi (5 renk) | 1.800, 2.800, 4.000, 5.500, 7.500 |
+| Kırılma efekti (konfeti, cam, piksel, alev) | 4.500, 6.500, 9.500, 13.500 |
+
+**Harcama zaman çizelgesi** (model: hiç hazırlık gücü almayan orta oyuncu önce izin verilen yükseltmeleri, sonra en ucuz görünümü alır):
+
+| Dünya sonu | Oyun süresi | Toplam gelir | Yükseltme seviyesi | Görünüm | Cepte kalan |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 47 dk | 21.400 | — | 6 / 14 | 2.700 |
+| 2 | 112 dk | 41.700 | 2 | 9 / 14 | 2.600 |
+| 3 | 170 dk | 66.500 | 3 | 12 / 14 | 200 |
+| 4 | 208 dk | 92.400 | 4 | 13 / 14 | 12.000 |
+| 5 | 263 dk | 117.700 | 5 | 14 / 14 | 17.800 |
+
+- İlk görünüm 1-2'de alınır; sonra 1. dünyada her 5–6 bölümde, ileride her ≈10 bölümde bir yeni şey alınır. Sonuncusu (en pahalı efekt) 5-11'de alınır.
+- 5. dünyanın sonunda artan ≈18.000 altın hazırlık güçlerine ya da 6. dünyayla gelecek yeni görünümlere kalır.
+- Her denemede güç alan oyuncu aynı görünümlere çok daha geç ulaşır; seçim oyuncunun.
 
 **Ödüllü reklam** (yalnız oyuncu isterse):
 
@@ -244,15 +342,16 @@ Arayüz az yazılı, büyük düğmeli ve tek elle kullanılır: düğmeler en a
 | Ekran | İçinde ne var |
 | --- | --- |
 | Açılış | Logo, en çok 2 saniye |
-| Ana menü | OYNA (sıradaki bölüm), Dünyalar, Mağaza, Görevler, Günlük ödül, Ayarlar; altın sayacı |
+| Ana menü | OYNA (sıradaki bölüm), Dünyalar, Mağaza, Görevler, Günlük ödül, Günün Kasası, Ayarlar; altın sayacı; alınacak ödül varsa düğmede kırmızı rozet |
 | Dünya haritası | 30 bölüm düğümü, yıldızlar, kilitler, patron kasası simgesi; dünyalar arasında kaydırma |
 | Bölüm öncesi | 3 yıldız hedefi, hazırlık gücü seçimi (+5 top, kalkan, geniş raket), BAŞLA |
 | Oyun içi | Üstte TOP, KAYIP, KALAN TUĞLA ve duraklat; altında kasa ilerleme çubuğu; altta raket |
 | Duraklatma | Devam, Yeniden başla, Ayarlar, Ana menü |
 | Kazanma | Kasa açılışı, yıldızlar, topların altına dönüşmesi, "Reklam izle: 2× altın", Sonraki bölüm |
 | Kaybetme | "Toplar bitti", kasanın yüzde kaçı açıldı; en üstte ve en büyük "Reklam izle: +10 top", Tekrar dene, Ana menü |
-| Mağaza | Sekmeler: Güçler, Raketler, Toplar, Efektler; reklamla ücretsiz altın |
-| Görevler | 3 günlük görev, başarımlar |
+| Mağaza | Sekmeler: Güçler (yükseltme), Hazırlık (tek bölümlük güçler), Görünüm (raket, top, kırılma efekti); reklamla ücretsiz altın 8. adımda |
+| Görevler | 3 günlük görev, üçü bitince hazırlık gücü, Başarımlar düğmesi |
+| Günün Kasası | Ana menüde ayrı düğme; bölüm öncesi penceresinde "2 kat altın" yazar |
 | Günlük ödül | 7 günlük seri kartları |
 | Ayarlar | Ses, müzik, titreşim, dil, grafik kalitesi (otomatik), gizlilik politikası, emek verenler, sürüm |
 
@@ -262,10 +361,10 @@ Arayüz az yazılı, büyük düğmeli ve tek elle kullanılır: düğmeler en a
 
 Oyuncu her gün kısa süre için geri gelsin diye dört sistem var; hepsi internetsiz çalışır.
 
-- **Günlük ödül:** 7 günlük seri: 20, 30, 40, 50, 60, 80 altın; 7. gün 150 altın ve bir hazırlık gücü. Bir gün kaçarsa seri başa döner.
-- **Günlük görevler:** Her gün 10 türden 3 görev seçilir. Örnek: 1.000 tuğla kır, 3 kasa aç, bir bölümü 200 topla bitir, 5 patlayan tuğla kır. Görev başına 30–70 altın; üçü bitince bir hazırlık gücü.
-- **Başarımlar:** 30 kalıcı rozet, her biri bir kez 20–300 altın. Örnek: toplam 1 milyon tuğla, tek bölümde 1.000 top, bütün patron kasaları.
-- **Günün Kasası:** Her gün herkes için aynı, tarihten üretilen özel bir bölüm. 10. bölümden sonra açılır; günde bir kez büyük altın ödülü verir.
+- **Günlük ödül:** 7 günlük seri: 100, 150, 200, 250, 300, 400 altın; 7. gün 800 altın ve bir hazırlık gücü (haftada 2.200 ≈ 3,9 bölüm geliri). Bir gün kaçarsa seri başa döner. Oyun açılınca ödül hazırsa pencere kendiliğinden çıkar.
+- **Günlük görevler:** Her gün 10 türden 3 görev seçilir (tarihten, herkes için aynı). Görevler: 2.000 tuğla kır, 3 kasa aç, bir kasayı 300 topla aç, 6 kapsül yakala, 2 bölümü 2 yıldızla bitir, Günün Kasası'nı aç; 2. dünyadan sonra 40 elmas ve 150 sert tuğla, 3. dünyadan sonra 25 patlayan tuğla, 4. dünyadan sonra çoğaltanlardan 60 top. Görev başına 200–250 altın; üçü bitince bir hazırlık gücü.
+- **Başarımlar:** 15 kalıcı rozet, toplam 11.700 altın. Kasa sayısı (1 / 25 / 100), 3 yıldız (1 / 10 bölüm), patron (5 / 15), tuğla (10.000 / 100.000), tek bölümde 1.000 top, 500 elmas, dünya bitirme (1 / 3 / 5), 7 günlük seri. Altın kazanınca kendiliğinden verilir.
+- **Günün Kasası:** Her gün, oyuncunun geçtiği bölümlerden biri tarihe göre seçilir ve 2 kat altınla oynanır. Günde bir kez geçerlidir. 5 bölüm geçince açılır.
 
 **Bildirim:** İzin verilirse günde en çok bir yerel bildirim: "Günlük ödülün hazır". Sunucu gerekmez.
 
@@ -309,7 +408,7 @@ Akıcılığın sırrı topların Unity'nin genel fizik motoruyla değil, oyuna 
 | APK boyutu | En çok 50 MB |
 | Açılış | En çok 3 saniye |
 
-**Otomatik test:** Bir "bot" oyuncu, raketi topların düşeceği yere götürerek her bölümü oynar. Her bölümün bitirilebildiği, ne kadar sürdüğü ve kaç topla bittiği ölçülür; 2 yıldız hedefleri bu ölçümden belirlenir. Ayrıca oyunun içinde, RunTheForest'taki gibi bir hız testi olur: telefonda kaç kare döndüğü ekranda okunur.
+**Otomatik test:** `Tools/sim` içindeki ekransız simülatörde üç beceride bot, her bölümü 64 tohumla oynar. Her bölümün bitirilebildiği, ne kadar sürdüğü ve kaç topla bittiği ölçülür; 2 yıldız hedefleri bu ölçümden belirlenir (ayrıntı: "Zorluk ve ilerleme modeli"). Oyunun içinde, editörde ve geliştirme sürümünde iki düğme vardır: HIZ TESTİ (+1.000 top; telefonda kaç kare döndüğü ekranda okunur) ve TEST KAZAN (sonuç ekranını, görevleri ve ekonomiyi denemek için kasayı hemen açar). Yayın sürümünde ikisi de görünmez.
 
 ## Yol haritası
 
