@@ -24,6 +24,8 @@ namespace KasayiKir
         const float PaddleH = 0.22f;
         const float HudFrac = 0.145f;
         const int GiftAfterLosses = 3;
+        const float CapsuleChance = 0.006f;   // kırılan tuğla başına kapsül olasılığı
+        const float Times3Share = 0.25f;      // kapsüllerin ne kadarı x3
         const int EveryNthSpawns = 3;
 
         enum State { Aim, Play, End }
@@ -50,6 +52,7 @@ namespace KasayiKir
         SpriteRenderer paddleSr;
         LineRenderer aimLine;
         Hud hud;
+        CapsuleSystem caps;
 
         bool aiming, dragging, ignorePress;
         float lastPointerX;
@@ -83,6 +86,7 @@ namespace KasayiKir
             MakeMeshObject("Toplar", ballMesh, new Material(unlitMaterial) { mainTexture = ProcTex.Circle(32) }, 10);
 
             BuildPaddle();
+            caps = new CapsuleSystem(transform, new Material(unlitMaterial));
             BuildAimLine();
             BuildFrame();
             hud = new Hud(StressTest, () => StartLevel(levelIndex - 1, true), () => StartLevel(levelIndex + 1, true));
@@ -152,6 +156,7 @@ namespace KasayiKir
             paddleHalf = W * paddlePct * 0.005f;
             paddleSr.size = new Vector2(paddleHalf * 2f, PaddleH);
 
+            caps.Clear();
             ballCount = startBalls;
             for (int i = 0; i < ballCount; i++) { vel[i] = float2.zero; lost[i] = 0; }
             lostCount = brokenCount = bonusGold = 0;
@@ -225,12 +230,48 @@ namespace KasayiKir
                 sinceBreak = 0f;
                 speedMul = 1f;
                 if (brokenCount % EveryNthSpawns == 0) SpawnFromCell(c);
+                if (rng.NextFloat() < CapsuleChance)
+                {
+                    int col = c % BrickGrid.Cols, row = c / BrickGrid.Cols;
+                    var cp = new Vector2((col + 0.5f) * BrickGrid.CellSize, gridTop - (row + 0.5f) * BrickGrid.CellSize);
+                    caps.Spawn(cp, rng.NextFloat() < Times3Share ? CapsuleSystem.Kind.Times3 : CapsuleSystem.Kind.Plus3);
+                }
             }
+            caps.Tick(dt, paddleX, paddleY + PaddleH * 0.5f, paddleHalf, OnCapsule);
             sw.Stop();
             simMs = sw.Elapsed.TotalMilliseconds;
 
             if (grid.GoldLeft == 0) EndGame(true);
             else if (ballCount == 0) EndGame(false);
+        }
+
+        // +3: raketten 3 top çıkar. x3: ekrandaki her top üçe bölünür (sınırın üstü altın sayılır).
+        void OnCapsule(CapsuleSystem.Kind kind, Vector2 at)
+        {
+            float speed = levelSpeed * speedMul;
+            if (kind == CapsuleSystem.Kind.Plus3)
+            {
+                for (int k = -1; k <= 1; k++)
+                    AddBall(new float2(paddleX + k * 0.15f, paddleY + PaddleH * 0.5f + BallRadius + 0.01f), k * 0.35f, speed);
+                return;
+            }
+            int n = ballCount;
+            for (int i = 0; i < n; i++)
+            {
+                float2 v = math.normalizesafe(vel[i], new float2(0f, 1f));
+                float baseA = math.atan2(v.x, v.y);
+                AddBall(pos[i], baseA + 0.35f, speed);
+                AddBall(pos[i], baseA - 0.35f, speed);
+            }
+        }
+
+        void AddBall(float2 p, float angleFromUp, float speed)
+        {
+            if (ballCount >= MaxBalls) { bonusGold++; return; }
+            int i = ballCount++;
+            pos[i] = p;
+            vel[i] = new float2(math.sin(angleFromUp), math.cos(angleFromUp)) * speed;
+            lost[i] = 0;
         }
 
         void SpawnFromCell(int c)
@@ -280,6 +321,7 @@ namespace KasayiKir
             state = State.End;
             dragging = false;
             endedAt = Time.time;
+            caps.Clear();
             won = win;
             if (win)
             {

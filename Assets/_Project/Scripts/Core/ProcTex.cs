@@ -80,5 +80,48 @@ namespace KasayiKir
             t.Apply(false, true);
             return t;
         }
+
+        static readonly string[] GPlus = { ".....", "..#..", "..#..", "#####", "..#..", "..#..", "....." };
+        static readonly string[] G3 = { "####.", "....#", "....#", ".###.", "....#", "....#", "####." };
+        static readonly string[] GX = { ".....", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "....." };
+
+        // Kapsül: daire + koyu yazı ("+3" ya da "x3"). Renk SpriteRenderer.color ile verilir.
+        public static Texture2D Capsule(string text)
+        {
+            const int S = 64, Scale = 4;
+            var t = New(S, S);
+            var px = new Color32[S * S];
+            float c = (S - 1) * 0.5f, r = S * 0.5f - 1f;
+            for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c));
+                byte a = (byte)(Mathf.Clamp01(r - d + 0.5f) * 255f);
+                byte v = d > r - 4f ? (byte)255 : (byte)225;
+                px[y * S + x] = new Color32(v, v, v, a);
+            }
+            int glyphs = text.Length, w = glyphs * 5 * Scale + (glyphs - 1) * Scale;
+            int x0 = (S - w) / 2, y0 = (S - 7 * Scale) / 2;
+            for (int gi = 0; gi < glyphs; gi++)
+            {
+                string[] gl = text[gi] == '+' ? GPlus : text[gi] == '3' ? G3 : GX;
+                for (int row = 0; row < 7; row++)
+                for (int col = 0; col < 5; col++)
+                {
+                    if (gl[row][col] != '#') continue;
+                    for (int sy = 0; sy < Scale; sy++)
+                    for (int sx = 0; sx < Scale; sx++)
+                    {
+                        int px0 = x0 + gi * 6 * Scale + col * Scale + sx;
+                        int py0 = y0 + (6 - row) * Scale + sy;
+                        int i = py0 * S + px0;
+                        px[i] = new Color32(30, 30, 40, px[i].a);
+                    }
+                }
+            }
+            t.SetPixels32(px);
+            t.Apply(false, true);
+            return t;
+        }
     }
 }

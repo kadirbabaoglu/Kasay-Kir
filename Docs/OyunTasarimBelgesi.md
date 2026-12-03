@@ -92,6 +92,8 @@ Her dünya bir yeni tuğla türü getirir; ilk görüldüğünde kısa bir ipucu
 | Çoklu atış | Raketten yelpaze halinde 20 top fırlar | Tek sefer |
 | Kalkan çizgisi | Alt kenarda bir bariyer; düşen topları bir kez geri yollar | 8 sn |
 | Yavaş zaman | Toplar yarı hızda gider, kontrol kolaylaşır | 6 sn |
+| +3 top (mavi kapsül) | Raketten 3 yeni top çıkar | Tek sefer |
+| ×3 top (yeşil kapsül) | Ekrandaki her top üçe bölünür; 1.500 sınırının üstü altın sayılır | Tek sefer |
 
 **Bölüm öncesi güçler** mağazadan altınla alınır: başlangıçta +5 top, baştan kalkan çizgisi, baştan geniş raket. Mağazada her bölüm içi gücün süresi 5 seviye yükseltilir (her seviye +1 sn).
 
@@ -103,11 +105,11 @@ Oyun 5 dünya × 30 bölüm = 150 bölümle çıkar; 6.–10. dünyalar aylık g
 
 | Dünya | Tema | Yenilik | Tuğla hücresi (toplam vuruş) |
 | --- | --- | --- | --- |
-| 1 | Banka kasası | Raket, +1 top, çelik duvar | 700–1.400 (patron 1.150–1.500) |
-| 2 | Korsan sandığı | Sert tuğla, elmas | 800–1.500 |
-| 3 | Firavun mezarı | Patlayan tuğla | 900–1.600 |
-| 4 | Ejderha ini | Çoğaltan tuğla | 1.000–1.700 |
-| 5 | Ninja dojosu | Anahtar ve kilitli kapı | 1.100–1.800 |
+| 1 | Banka kasası | Raket, +1 top, çelik duvar, +3 / ×3 kapsülü | 1.300–1.700 |
+| 2 | Korsan sandığı | Sert tuğla, elmas | 1.300–1.750 |
+| 3 | Firavun mezarı | Patlayan tuğla | 1.350–1.800 |
+| 4 | Ejderha ini | Çoğaltan tuğla | 1.350–1.850 |
+| 5 | Ninja dojosu | Anahtar ve kilitli kapı | 1.400–1.900 |
 | 6 | Buz kalesi | Buz tuğla | 1.200–1.900 (en çok 2.200 vuruş) |
 | 7 | Şeker fabrikası | Hareketli sıralar | 1.200–1.900 (en çok 2.400 vuruş) |
 | 8 | Langirt salonu | Tampon | 1.200–1.900 (en çok 2.600 vuruş) |
@@ -141,9 +143,9 @@ Her dünyanın klasöründe (`Assets/_Project/Levels/WorldNN`) PNG'lerin yanınd
 - Top hızı artar, raket küçülür.
 - Bazı bölümler 3 topla başlar ama kasası çok derindedir.
 
-**Ritim:** Her 10. bölüm bir "patron kasası"dır: dünyasının en büyük ve en karışık kasası (1. dünyada 1.150–1.500 hücre, 10. dünyada 1.900 hücreye ve 3.000 vuruşa kadar).
+**Ritim:** Her 10. bölüm bir "patron kasası"dır: dünyasının en büyük ve en karışık kasası (her dünyanın en karmaşık yapısı; 10. dünyada 3.000 vuruşa kadar).
 
-**Bölüm tarzı:** Ekranın üst kısmı baştan sona tuğlayla doludur; altta toplar için boş alan kalır. Zorluğu tuğla kütlesinin içine çizilen çelik yapılar verir: T tüneller, spiraller, labirentler, zikzak koridorlar, odalar, taraklar, çapraz saptırıcılar ve temaya uygun şekiller (banka binası, asma kilit, sikkeler). Altın kasa bu yapıların en derin yerinde durur. Zor bir bölümün ardından kolay bir "ödül bölümü" gelir; bunda tuğlaların çoğu elmastır.
+**Bölüm tarzı:** Tuğla kütlesi ekranın üstünden yaklaşık dörtte üçüne kadar iner, altta toplar için boş alan kalır. Çoğu bölümde kütlenin altı boydan boya çelik bir duvarla kapalıdır ve içeri bir ya da birkaç dar tünelden girilir. Zorluğu tuğla kütlesinin içine çizilen çelik yapılar verir: T tüneller, spiraller, labirentler, zikzak koridorlar, odalar, taraklar, çapraz saptırıcılar ve temaya uygun şekiller (banka binası, asma kilit, sikkeler). Altın kasa bu yapıların en derin yerinde durur. Zor bir bölümün ardından kolay bir "ödül bölümü" gelir; bunda tuğlaların çoğu elmastır.
 
 **Yıldızlar:**
 

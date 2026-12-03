@@ -4,6 +4,7 @@ from collections import deque
 from PIL import Image
 
 COLS, ROWS = 40, 60
+FRAME_B = None
 PAL = {'y': (255, 223, 94, 255), 'g': (255, 176, 0, 255), 'w': (80, 91, 124, 255)}
 
 class G:
@@ -34,6 +35,7 @@ class G:
                     if any(abs((a - g + 180) % 360 - 180) < 14 for g in gaps): continue
                     s.set(r, c, k)
     def mass(s, bottoms):
+        if FRAME_B is not None: bottoms = [FRAME_B] * COLS
         for c in range(COLS):
             for r in range(0, bottoms[c] + 1): s.set(r, c, 'y')
     def count(s, k): return sum(row.count(k) for row in s.a)
@@ -225,6 +227,12 @@ def padlock(g, rng, b):
     g.disk(21, 19.5, 2.6, 'g'); g.rect(22, 27, 18, 21, 'g')
     g.rect(14, 14, 12, 13, '.'); g.rect(14, 14, 26, 27, '.')
 
+def frame(g, b, entrances, tlen):
+    g.hline(b + 1, 0, 39)
+    for c in entrances:
+        g.rect(b + 1 - tlen, b + 1, c, c + 1, '.')
+        g.vline(c - 1, b + 1 - tlen, b + 1); g.vline(c + 2, b + 1 - tlen, b + 1)
+
 def reachable_bad(g):
     seen = [[False] * COLS for _ in range(ROWS)]
     q = deque()
@@ -252,43 +260,46 @@ def fix_unreachable(g):
     return len(reachable_bad(g))
 
 LEVELS = [
-    # (şablon, parametreler, başlangıç topu, patron)
-    ('t1',  lambda g, R: t_tunnel(g, R, 18, 12, [19], (2, 14, 4, 12)), 1, False),
-    ('spi', lambda g, R: spiral(g, R, 24, 11, 19, 2, 2), 1, False),
-    ('zig', lambda g, R: zigzag(g, R, 22, 2, 2, (1, 14, 3, 12), False), 1, False),
-    ('bank', lambda g, R: bank(g, R, 26, 4, 4), 1, False),
-    ('t2',  lambda g, R: t_tunnel(g, R, 26, 18, [8, 30], (2, 15, 5, 10)), 1, False),
-    ('room', lambda g, R: rooms(g, R, 26, 2, 3, 1), 1, False),
-    ('maze', lambda g, R: maze(g, R, 28, 4, 4, 2), 1, False),
-    ('coin', lambda g, R: coin_pile(g, R, 28, 4, 3.2), 1, False),
-    ('comb', lambda g, R: comb(g, R, 30, 5, [6, 12, 9], 3), 1, False),
-    ('boss1', lambda g, R: (spiral(g, R, 36, 15, 19, 3, 3), g.hline(34, 1, 15), g.hline(34, 24, 38)), 1, True),
-    ('rew', lambda g, R: tunnels_reward(g, R, 28, 5), 1, False),
-    ('diag', lambda g, R: diagonals(g, R, 30, 5, 6, (2, 12, 4, 16)), 1, False),
-    ('zig3', lambda g, R: zigzag(g, R, 34, 4, 2, (0, 15, 3, 10), True), 3, False),
-    ('t3',  lambda g, R: (t_tunnel(g, R, 32, 24, [19], (2, 4, 4, 32)), g.hline(14, 6, 33), g.rect(14, 14, 18, 21, '.')), 1, False),
-    ('room2', lambda g, R: rooms(g, R, 32, 3, 3, 2), 1, False),
-    ('maze2', lambda g, R: maze(g, R, 34, 3, 4, 3), 1, False),
-    ('spi2', lambda g, R: spiral(g, R, 34, 16, 19, 3, 2), 3, False),
-    ('bank2', lambda g, R: bank(g, R, 34, 5, 5), 1, False),
-    ('coin2', lambda g, R: coin_pile(g, R, 34, 6, 3.4), 1, False),
-    ('boss2', lambda g, R: maze(g, R, 42, 2, 4, 4), 1, True),
-    ('rew2', lambda g, R: tunnels_reward(g, R, 34, 7), 1, False),
-    ('comb2', lambda g, R: comb(g, R, 36, 4, [8, 16, 12, 20], 4), 1, False),
-    ('diag2', lambda g, R: diagonals(g, R, 36, 8, 7, (1, 8, 4, 24)), 1, False),
-    ('zig4', lambda g, R: zigzag(g, R, 38, 5, 2, (0, 4, 3, 32), True), 3, False),
-    ('room3', lambda g, R: rooms(g, R, 38, 3, 4, 3), 1, False),
-    ('t4',  lambda g, R: (t_tunnel(g, R, 38, 30, [6, 19, 32], (1, 6, 4, 28)), g.hline(20, 3, 36), g.rect(20, 20, 12, 13, '.'), g.rect(20, 20, 26, 27, '.'), g.hline(10, 3, 36), g.rect(10, 10, 19, 20, '.')), 1, False),
-    ('maze3', lambda g, R: maze(g, R, 38, 2, 3, 3), 3, False),
-    ('spi3', lambda g, R: spiral(g, R, 40, 18, 19, 4, 2), 1, False),
-    ('lock', lambda g, R: padlock(g, R, 38), 1, False),
-    ('boss3', lambda g, R: (maze(g, R, 46, 2, 5, 5), g.hline(46, 0, 39), g.rect(46, 46, 18, 21, '.')), 1, True),
+    ('t1',   lambda g, R, b: t_tunnel(g, R, b, b - 14, [19], (2, 14, 4, 12)), 38, [19], 6, 1, False),
+    ('spi',  lambda g, R, b: spiral(g, R, b, 15, 19, 2, 2), 40, [10], 5, 1, False),
+    ('zig',  lambda g, R, b: zigzag(g, R, b, 3, 2, (1, 14, 3, 12), False), 40, [], 0, 1, False),
+    ('bank', lambda g, R, b: bank(g, R, b, 4, 4), 41, [30], 4, 1, False),
+    ('t2',   lambda g, R, b: t_tunnel(g, R, b, b - 16, [8, 30], (2, 15, 5, 10)), 42, [8, 30], 6, 1, False),
+    ('room', lambda g, R, b: rooms(g, R, b, 3, 3, 1), 42, [19], 4, 1, False),
+    ('maze', lambda g, R, b: maze(g, R, b, 3, 4, 2), 42, [], 0, 1, False),
+    ('coin', lambda g, R, b: coin_pile(g, R, b, 6, 3.2), 43, [5, 33], 5, 1, False),
+    ('comb', lambda g, R, b: comb(g, R, b, 5, [8, 14, 11], 3), 43, [], 0, 1, False),
+    ('boss1', lambda g, R, b: spiral(g, R, b, 19, 19, 4, 3), 45, [19], 4, 1, True),
+    ('rew',  lambda g, R, b: tunnels_reward(g, R, b, 6), 40, [], 0, 1, False),
+    ('diag', lambda g, R, b: diagonals(g, R, b, 8, 6, (2, 12, 4, 16)), 43, [12, 26], 5, 1, False),
+    ('zig3', lambda g, R, b: zigzag(g, R, b, 5, 2, (0, 15, 3, 10), True), 44, [], 0, 3, False),
+    ('t3',   lambda g, R, b: (t_tunnel(g, R, b, b - 12, [19], (2, 4, 4, 32)), g.hline(16, 6, 33), g.rect(16, 16, 18, 21, '.')), 44, [19], 10, 1, False),
+    ('room2', lambda g, R, b: rooms(g, R, b, 4, 3, 2), 44, [8], 4, 1, False),
+    ('maze2', lambda g, R, b: maze(g, R, b, 2, 4, 3), 45, [], 0, 1, False),
+    ('spi2', lambda g, R, b: spiral(g, R, b, 19, 19, 4, 2), 45, [32], 6, 3, False),
+    ('bank2', lambda g, R, b: bank(g, R, b, 5, 5), 44, [19], 3, 1, False),
+    ('coin2', lambda g, R, b: coin_pile(g, R, b, 8, 3.4), 45, [19], 8, 1, False),
+    ('boss2', lambda g, R, b: maze(g, R, b, 2, 4, 4), 46, [], 0, 1, True),
+    ('rew2', lambda g, R, b: tunnels_reward(g, R, b, 8), 42, [], 0, 1, False),
+    ('comb2', lambda g, R, b: comb(g, R, b, 4, [10, 18, 14, 22], 4), 45, [], 0, 1, False),
+    ('diag2', lambda g, R, b: diagonals(g, R, b, 10, 7, (1, 8, 4, 24)), 45, [6, 32], 8, 1, False),
+    ('zig4', lambda g, R, b: zigzag(g, R, b, 6, 2, (0, 4, 3, 32), True), 46, [], 0, 3, False),
+    ('room3', lambda g, R, b: rooms(g, R, b, 4, 4, 3), 46, [30], 5, 1, False),
+    ('t4',   lambda g, R, b: (t_tunnel(g, R, b, b - 10, [6, 19, 32], (1, 6, 4, 28)), g.hline(24, 3, 36), g.rect(24, 24, 12, 13, '.'), g.rect(24, 24, 26, 27, '.'), g.hline(12, 3, 36), g.rect(12, 12, 19, 20, '.')), 46, [19], 4, 1, False),
+    ('maze3', lambda g, R, b: maze(g, R, b, 2, 3, 3), 46, [], 0, 3, False),
+    ('spi3', lambda g, R, b: spiral(g, R, b, 20, 19, 5, 2), 47, [4], 6, 1, False),
+    ('lock', lambda g, R, b: padlock(g, R, b), 46, [19], 10, 1, False),
+    ('boss3', lambda g, R, b: maze(g, R, b, 2, 5, 5), 48, [], 0, 1, True),
 ]
 
-meta = []; out = '/home/claude/kk-levels/v2'
-for i, (name, fn, start, boss) in enumerate(LEVELS, 1):
+meta = []; out = '/home/claude/kk-levels/v3'
+for i, (name, fn, b, ents, tlen, start, boss) in enumerate(LEVELS, 1):
     R = random.Random(1000 + i)
-    g = G(); fn(g, R)
+    g = G()
+    FRAME_B = b
+    fn(g, R, b)
+    FRAME_B = None
+    if ents: frame(g, b, ents, tlen)
     left = fix_unreachable(g)
     y, gd, w = g.count('y'), g.count('g'), g.count('w')
     img = Image.new('RGBA', (COLS, ROWS), (0, 0, 0, 0)); px = img.load()
