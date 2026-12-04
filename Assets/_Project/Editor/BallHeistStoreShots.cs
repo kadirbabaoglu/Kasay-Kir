@@ -40,6 +40,19 @@ namespace KasayiKir.EditorTools
             if (gc != null) gc.StressTest();
         }
 
+        [MenuItem("Ball Heist/Mağaza görüntüleri/Video kaydı başlat")]
+        static void RecStart()
+        {
+            if (!Application.isPlaying) { Debug.LogWarning("[BallHeist] Önce Play'e gir."); return; }
+            Debug.Log("[BallHeist] Video kaydı: " + KasayiKir.FrameRecorder.Begin("Builds/Video", 30));
+        }
+
+        [MenuItem("Ball Heist/Mağaza görüntüleri/Video kaydı durdur")]
+        static void RecStop()
+        {
+            Debug.Log("[BallHeist] Video kaydı bitti, kare: " + KasayiKir.FrameRecorder.End());
+        }
+
         [MenuItem("Ball Heist/Mağaza görüntüleri/3. Bitir (test düğmeleri geri gelsin)")]
         static void Finish()
         {

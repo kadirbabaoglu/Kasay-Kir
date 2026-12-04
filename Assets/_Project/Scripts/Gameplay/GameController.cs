@@ -112,6 +112,7 @@ namespace KasayiKir
         Vector2 coinTarget;
 
         bool aiming, dragging, ignorePress;
+        float autoLaunchT;
         float inputBlockUntil;
         float lastPointerX;
         float2 aimDir = new float2(0f, 1f);
@@ -1001,6 +1002,13 @@ namespace KasayiKir
             switch (state)
             {
                 case State.Aim:
+                    if (StoreShots && !aiming)
+                    {
+                        // Mağaza/video modunda ilk atış kendiliğinden yapılır.
+                        autoLaunchT += Time.unscaledDeltaTime;
+                        if (autoLaunchT > 1f) { autoLaunchT = 0f; Launch(math.normalize(new float2(0.22f, 1f))); }
+                        break;
+                    }
                     if (down) aiming = true;
                     if (aiming && held)
                     {
