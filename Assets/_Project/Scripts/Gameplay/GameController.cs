@@ -55,6 +55,7 @@ namespace KasayiKir
         NativeArray<float> cool;
         int ballCount, lostCount, brokenCount, bonusGold;
         float speedMul = 1f, sinceBreak;
+        uint jitterSeed;
         float levelSpeed = 10f;
         int levelIndex, lossStreak, startBalls = 1, twoStarTarget;
         Unity.Mathematics.Random rng;
@@ -343,6 +344,9 @@ namespace KasayiKir
             grid.TickMovers(dt);
             sinceBreak += dt;
             if (sinceBreak > 10f) speedMul = Mathf.Min(1.6f, speedMul + dt * 0.06f);
+            // Döngü kırıcı: 10 sn tuğla kırılmazsa ±0,15 rad, 20 sn kırılmazsa ±0,4 rad sekme sapması.
+            float jitter = sinceBreak > 20f ? 0.4f : (sinceBreak > 10f ? 0.15f : 0f);
+            jitterSeed++;
             float speed = levelSpeed * speedMul * (slowLeft > 0f ? 0.55f : 1f);
             int sub = math.clamp((int)math.ceil(speed * dt / (BrickGrid.CellSize * 0.45f)), 2, 4);
 
@@ -354,7 +358,7 @@ namespace KasayiKir
                 Dt = dt, Speed = speed, Radius = BallRadius, Cell = BrickGrid.CellSize, GridTop = gridTop,
                 Width = W, CeilingY = gridTop, PaddleX = paddleX, PaddleTop = paddleY + PaddleH * 0.5f,
                 PaddleHalf = paddleHalf, LoseY = -0.2f, MaxBounce = MaxBounce,
-                ShieldY = shieldLeft > 0f ? shieldY : -100f,
+                ShieldY = shieldLeft > 0f ? shieldY : -100f, Jitter = jitter, Seed = jitterSeed,
                 Cols = BrickGrid.Cols, Rows = BrickGrid.Rows, Substeps = sub
             }.Schedule(ballCount, 32).Complete();
 

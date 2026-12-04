@@ -52,6 +52,7 @@ static float capx[MAXCAPS], capy[MAXCAPS]; static int capk[MAXCAPS], ncap;
 static uint32_t rs;
 static float gridTop, padY, padTop, padX, padHalf, basePadHalf, shieldY;
 static float speedMul, sinceBreak, levelSpeed;
+static float jit;
 static float wideLeft, fireLeft, slowLeft, shieldLeft;
 static float upgS;
 static int bricksLeft, goldLeft, broken, bonus, diamonds, lostTotal, capsCaught, typeMask, world;
@@ -59,6 +60,15 @@ static int bricksLeft, goldLeft, broken, bonus, diamonds, lostTotal, capsCaught,
 static inline uint32_t rnd(void) { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return rs; }
 static inline float frand(void) { return (rnd() & 0xFFFFFF) / 16777216.0f; }
 static inline float frange(float a, float b) { return a + (b - a) * frand(); }
+// Döngü kırıcı: uzun süre tuğla kırılmazsa (top çelik yapılar arasında aynı yolu dönüp duruyorsa)
+// duvar ve kenar sekmelerine küçük rastgele sapma eklenir (oyunda BallStepJob.Jitter).
+static void jitter(float* ax, float* ay, int keepX) {
+    if (jit <= 0) return;
+    float a = frange(-jit, jit), c = cosf(a), s = sinf(a);
+    float nx = *ax * c - *ay * s, ny = *ax * s + *ay * c;
+    if (keepX) { if ((nx > 0) != (*ax > 0)) nx = -nx; } else { if ((ny > 0) != (*ay > 0)) ny = -ny; }
+    *ax = nx; *ay = ny;
+}
 static inline float gauss(void) { float u = frand() + 1e-7f, v = frand(); return sqrtf(-2.f * logf(u)) * cosf(6.2831853f * v); }
 static inline float sgn(float x) { return x > 0 ? 1.f : (x < 0 ? -1.f : 0.f); }
 static inline float clampf(float x, float a, float b) { return x < a ? a : (x > b ? b : x); }
@@ -292,6 +302,13 @@ int simulate(const uint8_t* types, const uint8_t* hps, const Params* P, Result* 
         tickMovers(dt);
         sinceBreak += dt;
         if (sinceBreak > 10) { speedMul += dt * 0.06f; if (speedMul > 1.6f) speedMul = 1.6f; }
+#ifndef JIT_T1
+#define JIT_T1 10.f
+#define JIT_A1 0.15f
+#define JIT_T2 20.f
+#define JIT_A2 0.4f
+#endif
+        jit = sinceBreak > JIT_T2 ? JIT_A2 : (sinceBreak > JIT_T1 ? JIT_A1 : 0.f);
         float speed = levelSpeed * speedMul * (slowLeft > 0 ? 0.55f : 1.f);
         int sub = (int)ceilf(speed * dt / (CELL * 0.45f)); if (sub < 2) sub = 2; if (sub > 4) sub = 4;
         float h = dt / sub, sY = shieldLeft > 0 ? shieldY : -100.f;
@@ -304,18 +321,18 @@ int simulate(const uint8_t* types, const uint8_t* hps, const Params* P, Result* 
             for (int s = 0; s < sub; s++) {
                 float nx = x + ax * h;
                 int c = cellAt(nx + sgn(ax) * R, y);
-                if (solid(c)) { ax = -ax; hitq[nh++] = c; if (cells[c] == BUMPER) kick(&ax, &ay); } else x = nx;
-                if (x < R) { x = R; ax = fabsf(ax); } else if (x > WID - R) { x = WID - R; ax = -fabsf(ax); }
+                if (solid(c)) { ax = -ax; hitq[nh++] = c; if (cells[c] == BUMPER) kick(&ax, &ay); else jitter(&ax, &ay, 1); } else x = nx;
+                if (x < R) { x = R; ax = fabsf(ax); jitter(&ax, &ay, 1); } else if (x > WID - R) { x = WID - R; ax = -fabsf(ax); jitter(&ax, &ay, 1); }
                 float ny = y + ay * h;
                 c = cellAt(x, ny + sgn(ay) * R);
-                if (solid(c)) { ay = -ay; hitq[nh++] = c; if (cells[c] == BUMPER) kick(&ax, &ay); }
+                if (solid(c)) { ay = -ay; hitq[nh++] = c; if (cells[c] == BUMPER) kick(&ax, &ay); else jitter(&ax, &ay, 0); }
                 else if (ay < 0 && y - R >= padTop && ny - R < padTop && fabsf(x - padX) <= padHalf + R) {
                     float tt = clampf((x - padX) / padHalf, -1, 1), a = tt * MAXBOUNCE;
                     ax = sinf(a) * speed; ay = cosf(a) * speed; y = padTop + R;
                 }
                 else if (ay < 0 && y - R >= sY && ny - R < sY) { ay = -ay; y = sY + R; }
                 else y = ny;
-                if (y > gridTop - R) { y = gridTop - R; ay = -fabsf(ay); }
+                if (y > gridTop - R) { y = gridTop - R; ay = -fabsf(ay); jitter(&ax, &ay, 0); }
                 if (y < -0.2f) { lostf[i] = 1; break; }
                 if (cool > 0) cool -= h;
                 else { int mc = cellAt(x, y); if (mc >= 0 && cells[mc] == MULT) { splq[ns * 2] = mc; splq[ns * 2 + 1] = i; ns++; cool = 0.35f; } }

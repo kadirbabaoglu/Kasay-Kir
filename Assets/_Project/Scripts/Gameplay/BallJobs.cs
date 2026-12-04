@@ -22,6 +22,10 @@ namespace KasayiKir
         public float Dt, Speed, Radius, Cell, GridTop, Width, CeilingY;
         public float PaddleX, PaddleTop, PaddleHalf, LoseY, MaxBounce;
         public float ShieldY;   // kalkan kapalıyken ekranın çok altında
+        // Döngü kırıcı: uzun süre tuğla kırılmazsa duvar ve kenar sekmelerine ±Jitter radyan rastgele sapma eklenir.
+        // Böylece top çelik yapılar arasında hep aynı yolu dönemez (Tools/sim/kksim.c → jitter ile aynı kural).
+        public float Jitter;
+        public uint Seed;
         public int Cols, Rows, Substeps;
 
         const byte MultiplierCell = 6;
@@ -37,6 +41,18 @@ namespace KasayiKir
             int r = (int)math.floor((GridTop - y) / Cell);
             if (cx < 0 || cx >= Cols || r < 0 || r >= Rows) return -1;
             return r * Cols + cx;
+        }
+
+        float2 Jit(float2 v, int i, int s, int k, bool keepX)
+        {
+            if (Jitter <= 0f) return v;
+            uint h = math.hash(new int4(i, s, k, (int)Seed));
+            float a = ((h & 1023u) / 1023f * 2f - 1f) * Jitter;
+            float cs = math.cos(a), sn = math.sin(a);
+            float2 n = new float2(v.x * cs - v.y * sn, v.x * sn + v.y * cs);
+            if (keepX) { if ((n.x > 0f) != (v.x > 0f)) n.x = -n.x; }
+            else if ((n.y > 0f) != (v.y > 0f)) n.y = -n.y;
+            return n;
         }
 
         static float2 Kick(float2 v, int i, int s, int c)
@@ -59,15 +75,15 @@ namespace KasayiKir
                 // Yatay
                 float nx = p.x + v.x * h;
                 int c = CellAt(nx + math.sign(v.x) * Radius, p.y);
-                if (Solid(c)) { v.x = -v.x; Hits.Enqueue(c); if (Cells[c] == BumperCell) v = Kick(v, i, s, c); }
+                if (Solid(c)) { v.x = -v.x; Hits.Enqueue(c); v = Cells[c] == BumperCell ? Kick(v, i, s, c) : Jit(v, i, s, 1, true); }
                 else p.x = nx;
-                if (p.x < Radius) { p.x = Radius; v.x = math.abs(v.x); }
-                else if (p.x > Width - Radius) { p.x = Width - Radius; v.x = -math.abs(v.x); }
+                if (p.x < Radius) { p.x = Radius; v.x = math.abs(v.x); v = Jit(v, i, s, 2, true); }
+                else if (p.x > Width - Radius) { p.x = Width - Radius; v.x = -math.abs(v.x); v = Jit(v, i, s, 2, true); }
 
                 // Dikey
                 float ny = p.y + v.y * h;
                 c = CellAt(p.x, ny + math.sign(v.y) * Radius);
-                if (Solid(c)) { v.y = -v.y; Hits.Enqueue(c); if (Cells[c] == BumperCell) v = Kick(v, i, s + 7, c); }
+                if (Solid(c)) { v.y = -v.y; Hits.Enqueue(c); v = Cells[c] == BumperCell ? Kick(v, i, s + 7, c) : Jit(v, i, s, 3, false); }
                 else if (v.y < 0f && p.y - Radius >= PaddleTop && ny - Radius < PaddleTop &&
                          math.abs(p.x - PaddleX) <= PaddleHalf + Radius)
                 {
@@ -84,7 +100,7 @@ namespace KasayiKir
                 }
                 else p.y = ny;
 
-                if (p.y > CeilingY - Radius) { p.y = CeilingY - Radius; v.y = -math.abs(v.y); }
+                if (p.y > CeilingY - Radius) { p.y = CeilingY - Radius; v.y = -math.abs(v.y); v = Jit(v, i, s, 4, false); }
                 if (p.y < LoseY) { Lost[i] = 1; break; }
 
                 if (cool > 0f) cool -= h;

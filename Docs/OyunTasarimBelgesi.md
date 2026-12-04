@@ -58,7 +58,7 @@ Ekranın üstünde tuğlalar ve duvarlar, en altta raket var; oyuncu yalnız rak
 | Kaybetme | Ekranda top kalmazsa bölüm biter |
 | Devam | Kaybedince bir kez reklam izleyip raketin üstünde 10 topla devam edilebilir |
 | Kalan toplar | Kasa açılınca ekrandaki her top 1 altına dönüşüp sayaca uçar |
-| Takılma önleyici | 10 saniye hiç tuğla kırılmazsa toplar yavaşça hızlanır, yatay sekip duran top olmaz |
+| Takılma önleyici | 10 saniye hiç tuğla kırılmazsa toplar yavaşça hızlanır ve duvar sekmeleri ±9° rastgele sapar; 20 saniyede sapma ±23° olur. Böylece top çelik yapılar arasında ya da raketle tavan arasında hep aynı yolu dönemez (simülatörde zaman aşımına düşen denemeler %2,2'den %0,3'e indi, zorluk değişmedi). Yatay sekip duran top da olmaz |
 | Üst sınır | Ekranda en çok 1.500 top; sınırın üstündeki +1 toplar altın olarak sayılır |
 
 Üst barda üç sayaç durur: **TOP** (ekrandaki), **KAYIP** ve **KALAN TUĞLA**. Altında kasanın kalan altın tuğlalarını gösteren bir ilerleme çubuğu vardır.
