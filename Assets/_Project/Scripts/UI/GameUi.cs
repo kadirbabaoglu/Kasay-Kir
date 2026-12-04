@@ -31,7 +31,7 @@ namespace KasayiKir
 
         UnityEngine.UI.Text menuCoins, mapCoins, menuPlaySub;
         UnityEngine.UI.Text topT, lostT, leftT, goldT, perfT, hintT, levelT, powersT;
-        RectTransform goldFill;
+        RectTransform goldFill, goldIcon;
         GameObject devGroup;
         readonly List<RectTransform> hudButtons = new List<RectTransform>();
         string goldOverride, hintText, levelLabel = "", powersText = "";
@@ -725,28 +725,58 @@ namespace KasayiKir
         {
             var h = NewScreen("OyunIci", false);
             hudScreen = h.gameObject;
-            topT = Counter(h, Loc.T("balls"), 30, 270);
-            lostT = Counter(h, Loc.T("lost"), 320, 270);
-            leftT = Counter(h, Loc.T("bricksLeft"), 610, 240);
+            // Üst bar: koyu yarı saydam panel (üst kenarı ekran dışında), üç sayaç kartı, yuvarlak duraklat,
+            // altta bölüm etiketi ve kasa ilerleme çubuğu (altın simgesi, içinde yazı).
+            var panel = Img(h, "UstBar", new Color32(6, 10, 28, 215), Round, 0.6f);
+            Place(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, 80), new Vector2(1080, 352));
 
-            var pause = Btn(h, "Duraklat", "II", 52, Card, White, () => { gc.Pause(); OpenPause(); }, 0.5f);
-            Place((RectTransform)pause.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24, -30), new Vector2(140, 150));
+            topT = StatChip(h, Loc.T("balls"), 24, 300, Cyan, StatIcon.Ball);
+            lostT = StatChip(h, Loc.T("lost"), 336, 250, Coral, StatIcon.Lost);
+            leftT = StatChip(h, Loc.T("bricksLeft"), 598, 300, new Color32(255, 223, 94, 255), StatIcon.Brick);
+
+            var pause = Btn(h, "Duraklat", null, 52, new Color32(255, 255, 255, 26), White, () => { gc.Pause(); OpenPause(); }, 0.5f);
+            Place((RectTransform)pause.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24, -22), new Vector2(120, 120));
+            for (int k = 0; k < 2; k++)
+            {
+                var bar1 = Img(pause.transform, "Cizgi", White, Round, 4f);
+                Place(bar1.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(k == 0 ? -13 : 13, 0), new Vector2(14, 44));
+            }
             hudButtons.Add((RectTransform)pause.transform);
 
-            var chip = Img(h, "BolumEtiketi", Card, Round, 0.5f);
-            Place(chip.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30, -200), new Vector2(240, 62));
-            levelT = Txt(chip.transform, "Yazi", "", 32, White);
+            var chip = Img(h, "BolumEtiketi", new Color32(255, 200, 61, 40), Round, 1f);
+            Place(chip.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24, -166), new Vector2(236, 76));
+            levelT = Txt(chip.transform, "Yazi", "", 32, GoldText);
             Fill(levelT.rectTransform);
-            var bar = Img(h, "KasaCubugu", Dim, Round, 2f);
-            Place(bar.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(290, -218), new Vector2(400, 28));
-            var fill = Img(bar.transform, "Dolu", new Color32(255, 176, 0, 255), Round, 2f);
+            levelT.rectTransform.offsetMin = new Vector2(10, 0);
+            levelT.rectTransform.offsetMax = new Vector2(-10, 0);
+            FitText(levelT, 32, 20);
+
+            var bar = Img(h, "KasaCubugu", new Color32(0, 0, 0, 110), Round, 0.8f);
+            Place(bar.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(276, -166), new Vector2(780, 76));
+            var fillArea = UiKit.Rect(bar.transform, "DoluAlan");
+            Fill(fillArea);
+            fillArea.offsetMin = new Vector2(7, 7);
+            fillArea.offsetMax = new Vector2(-7, -7);
+            var fill = Img(fillArea, "Dolu", new Color32(255, 176, 0, 255), Round, 1.1f);
             goldFill = fill.rectTransform;
             goldFill.anchorMin = Vector2.zero;
             goldFill.anchorMax = new Vector2(0f, 1f);
             goldFill.offsetMin = Vector2.zero;
             goldFill.offsetMax = Vector2.zero;
-            goldT = Txt(h, "Altin", "", 32, GoldText, TextAnchor.MiddleLeft);
-            Place(goldT.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(710, -200), new Vector2(340, 62));
+            var shine = Img(fill.transform, "Parlak", new Color32(255, 255, 255, 60), Round, 2f);
+            shine.rectTransform.anchorMin = new Vector2(0f, 0.55f);
+            shine.rectTransform.anchorMax = new Vector2(1f, 0.92f);
+            shine.rectTransform.offsetMin = new Vector2(8, 0);
+            shine.rectTransform.offsetMax = new Vector2(-8, 0);
+            var coin = Img(bar.transform, "Altin", Gold, Coin);
+            Place(coin.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(40, 0), new Vector2(54, 54));
+            goldIcon = coin.rectTransform;
+            goldT = Txt(bar.transform, "AltinYazi", "", 32, White, TextAnchor.MiddleCenter);
+            Place(goldT.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(72, 0), new Vector2(690, 70));
+            FitText(goldT, 32, 20);
+            var sh = goldT.gameObject.AddComponent<UnityEngine.UI.Outline>();
+            sh.effectColor = new Color(0.05f, 0.04f, 0.1f, 0.85f);
+            sh.effectDistance = new Vector2(2f, -2f);
 
             devGroup = UiKit.Rect(h, "Gelistirici").gameObject;
             Fill((RectTransform)devGroup.transform);
@@ -780,15 +810,65 @@ namespace KasayiKir
             hudScreen.SetActive(false);
         }
 
-        UnityEngine.UI.Text Counter(RectTransform h, string label, float x, float w)
+        enum StatIcon { Ball, Lost, Brick }
+
+        // Üst bardaki sayaç kartı: solda renkli simge, üstte küçük etiket, altta büyük sayı, altta renkli şerit.
+        UnityEngine.UI.Text StatChip(RectTransform h, string label, float x, float w, Color32 accent, StatIcon icon)
         {
-            var box = Img(h, "Sayac", Card, Round, 0.5f);
-            Place(box.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, -30), new Vector2(w, 150));
-            var l = Txt(box.transform, "Etiket", label, 28, Muted, TextAnchor.UpperLeft);
-            Place(l.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24, -16), new Vector2(w - 30, 40));
-            var v = Txt(box.transform, "Deger", "0", 64, White, TextAnchor.UpperLeft);
-            Place(v.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24, -54), new Vector2(w - 30, 90));
+            var box = Img(h, "Sayac", new Color32(255, 255, 255, 22), Round, 1f);
+            Place(box.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, -22), new Vector2(w, 120));
+            var stripe = Img(box.transform, "Serit", new Color32(accent.r, accent.g, accent.b, 200), Round, 4f);
+            Place(stripe.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 7), new Vector2(w - 44, 6));
+
+            var halo = Img(box.transform, "SimgeZemin", new Color32(accent.r, accent.g, accent.b, 48), Circle);
+            Place(halo.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(50, 3), new Vector2(66, 66));
+            switch (icon)
+            {
+                case StatIcon.Ball:
+                {
+                    var b = Img(halo.transform, "Top", White, Circle);
+                    Place(b.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(30, 30));
+                    break;
+                }
+                case StatIcon.Lost:
+                {
+                    var b = Img(halo.transform, "Top", new Color32(accent.r, accent.g, accent.b, 255), Circle);
+                    Place(b.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(36, 36));
+                    var cross = Txt(b.transform, "Carpi", "\u00D7", 34, new Color32(40, 14, 20, 255));
+                    Fill(cross.rectTransform);
+                    cross.rectTransform.offsetMin = new Vector2(0, 3);
+                    break;
+                }
+                default:
+                {
+                    var b = Img(halo.transform, "Tugla", new Color32(accent.r, accent.g, accent.b, 255), Round, 4f);
+                    Place(b.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 1), new Vector2(38, 24));
+                    var line = Img(b.transform, "Golge", new Color32(0, 0, 0, 60), Round, 6f);
+                    line.rectTransform.anchorMin = new Vector2(0f, 0f);
+                    line.rectTransform.anchorMax = new Vector2(1f, 0.3f);
+                    line.rectTransform.offsetMin = Vector2.zero;
+                    line.rectTransform.offsetMax = Vector2.zero;
+                    break;
+                }
+            }
+
+            var l = Txt(box.transform, "Etiket", label, 24, Muted, TextAnchor.UpperLeft);
+            Place(l.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(96, -12), new Vector2(w - 106, 40));
+            FitText(l, 24, 16);
+            var v = Txt(box.transform, "Deger", "0", 54, White, TextAnchor.UpperLeft);
+            Place(v.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(96, -34), new Vector2(w - 106, 86));
+            FitText(v, 54, 34);
             return v;
+        }
+
+        // Yazı kutusuna sığmazsa küçülür (uzun çeviriler, büyük sayılar).
+        static void FitText(UnityEngine.UI.Text t, int max, int min)
+        {
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+            t.resizeTextForBestFit = true;
+            t.resizeTextMaxSize = max;
+            t.resizeTextMinSize = min;
         }
 
         public bool IsOverHudButton(Vector2 screenPos)
@@ -830,8 +910,8 @@ namespace KasayiKir
             get
             {
                 var corners = new Vector3[4];
-                goldT.rectTransform.GetWorldCorners(corners);
-                return new Vector2(corners[0].x + 60f, (corners[0].y + corners[1].y) * 0.5f);
+                goldIcon.GetWorldCorners(corners);
+                return new Vector2((corners[0].x + corners[2].x) * 0.5f, (corners[0].y + corners[1].y) * 0.5f);
             }
         }
 
