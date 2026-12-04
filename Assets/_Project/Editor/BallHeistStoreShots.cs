@@ -53,6 +53,19 @@ namespace KasayiKir.EditorTools
             Debug.Log("[BallHeist] Video kaydı bitti, kare: " + KasayiKir.FrameRecorder.End());
         }
 
+        // Senaryo Builds/Video/senaryo.txt dosyasında durur (yoksa VideoDirector.DefaultScript).
+        [MenuItem("Ball Heist/Mağaza görüntüleri/Video senaryosunu çek")]
+        static void RunScript()
+        {
+            if (!Application.isPlaying) { Debug.LogWarning("[BallHeist] Önce Play'e gir."); return; }
+            string f = "Builds/Video/senaryo.txt";
+            string script = File.Exists(f) ? File.ReadAllText(f).Trim() : KasayiKir.VideoDirector.DefaultScript;
+            Debug.Log("[BallHeist] Video senaryosu: " + KasayiKir.VideoDirector.Run(script));
+        }
+
+        [MenuItem("Ball Heist/Mağaza görüntüleri/Video senaryosunu durdur")]
+        static void StopScript() => KasayiKir.VideoDirector.Stop();
+
         [MenuItem("Ball Heist/Mağaza görüntüleri/3. Bitir (test düğmeleri geri gelsin)")]
         static void Finish()
         {

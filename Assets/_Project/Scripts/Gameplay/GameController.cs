@@ -514,6 +514,7 @@ namespace KasayiKir
         void ShowWin()
         {
             state = State.End;
+            LastWon = true;
             ui.SetGoldOverride(null);
             sfx.Win();
             int gold = convertedBalls + bonusGold + openStars * Economy.StarGold;
@@ -929,6 +930,7 @@ namespace KasayiKir
         void EndGame(bool win)
         {
             state = State.End;
+            LastWon = false;
             dragging = false;
             caps.Clear();
             shieldLeft = 0f;
@@ -1012,9 +1014,18 @@ namespace KasayiKir
                 case State.Aim:
                     if (StoreShots && !aiming)
                     {
-                        // Mağaza/video modunda ilk atış kendiliğinden yapılır.
-                        autoLaunchT += Time.unscaledDeltaTime;
-                        if (autoLaunchT > 1f) { autoLaunchT = 0f; Launch(math.normalize(new float2(0.22f, 1f))); }
+                        // Mağaza/video modunda ilk atış kendiliğinden yapılır: nişan çizgisi sola, sağa gezer, sonra atış.
+                        if (autoLaunchT == 0f) botAim = BotAimAngle();
+                        autoLaunchT += Time.deltaTime;
+                        float k = Mathf.Clamp01(autoLaunchT / 1.5f);
+                        float sweep = k < 0.5f ? Mathf.Lerp(-0.6f, 0.55f, Mathf.SmoothStep(0f, 1f, k * 2f))
+                                               : Mathf.Lerp(0.55f, botAim, Mathf.SmoothStep(0f, 1f, k * 2f - 1f));
+                        aimDir = new float2(math.sin(sweep), math.cos(sweep));
+                        float2 ao = pos[0];
+                        aimLine.enabled = true;
+                        aimLine.SetPosition(0, new Vector3(ao.x, ao.y, 0f));
+                        aimLine.SetPosition(1, new Vector3(ao.x + aimDir.x * 7f, ao.y + aimDir.y * 7f, 0f));
+                        if (autoLaunchT > 1.7f) { autoLaunchT = 0f; Launch(aimDir); }
                         break;
                     }
                     if (down) aiming = true;
@@ -1194,6 +1205,34 @@ namespace KasayiKir
             gsr.sortingOrder = -3;
         }
 
+        public bool LastWon { get; private set; }
+
+#if UNITY_EDITOR
+        // ---------- tanıtım videosu (yalnız editör, VideoDirector kullanır) ----------
+        public bool VideoLevelEnded => state == State.End;
+        public bool VideoOpening => state == State.Opening;
+        public int VideoBalls => ballCount;
+        public int VideoGoldLeft => grid != null ? grid.GoldLeft : 0;
+        public void VideoPlay(int worldN, int index)
+        {
+            SelectWorld(worldN);
+            ui.ShowHud();
+            PlayLevel(index, false, false, false);
+        }
+        public void VideoMenu()
+        {
+            if (state != State.Menu) QuitLevel();
+            ui.CloseModal();
+            ui.ShowMenu();
+        }
+        public void VideoMap(int worldN)
+        {
+            if (state != State.Menu) QuitLevel();
+            ui.CloseModal();
+            ui.ShowMap(worldN);
+        }
+#endif
+
         // ---------- arayüzün kullandığı işlemler ----------
         public int WorldNumber => world != null ? world.worldNumber : 1;
         public int LevelCount => world != null && world.levels != null ? world.levels.Length : 0;
@@ -1224,19 +1263,88 @@ namespace KasayiKir
         // Editörde mağaza görüntüsü modu: test düğmeleri gizli, raket topları kendisi karşılar.
         static bool StoreShots => Application.isEditor && PlayerPrefs.GetInt("bh_storeShots", 0) == 1;
 
+        // Mağaza/video modunda raketi simülatörün "iyi" botu sürer (Tools/sim/kksim.c → botTarget, aimAngle):
+        // inen topların raket hizasına ne zaman, nerede geleceğini öngörür, en kalabalık yere gider; küçük bir
+        // nişan hatası topların hep aynı açıyla dönmesini önler. Atışta en derine boş giden sütuna nişan alır.
+        float botDecideT, botTargetX, botAim = 0.22f;
+        float[] botBins;
+
         void AutoPaddle()
         {
-            float best = float.MaxValue, bx = paddleX;
+            botDecideT -= Time.deltaTime;
+            if (botDecideT <= 0f) { botDecideT = 0.09f; botTargetX = BotTarget(); }
+            paddleX = Mathf.Clamp(Mathf.MoveTowards(paddleX, botTargetX, 22f * Time.deltaTime), paddleHalf, W - paddleHalf);
+        }
+
+        float BotGauss()
+        {
+            float u1 = Mathf.Max(1e-6f, rng.NextFloat()), u2 = rng.NextFloat();
+            return Mathf.Sqrt(-2f * Mathf.Log(u1)) * Mathf.Cos(2f * Mathf.PI * u2);
+        }
+
+        static float BotReflectX(float x)
+        {
+            float lo = BallRadius, span = W - 2f * BallRadius, period = 2f * span;
+            float u = (x - lo) % period;
+            if (u < 0f) u += period;
+            if (u > span) u = period - u;
+            return lo + u;
+        }
+
+        float BotTarget()
+        {
+            const int NB = 80;
+            if (botBins == null) botBins = new float[NB];
+            System.Array.Clear(botBins, 0, NB);
+            float padTop = paddleY + PaddleH * 0.5f, total = 0f, lowY = float.MaxValue, lowX = paddleX;
             for (int i = 0; i < ballCount; i++)
             {
-                if (lost[i] != 0 || vel[i].y >= 0f) continue;
-                if (pos[i].y < best) { best = pos[i].y; bx = pos[i].x; }
+                if (lost[i] != 0 || vel[i].y >= 0f || pos[i].y < padTop) continue;
+                float t = (pos[i].y - padTop) / -vel[i].y;
+                if (pos[i].y < lowY) { lowY = pos[i].y; lowX = pos[i].x; }
+                if (t > 1.3f) continue;
+                float xp = BotReflectX(pos[i].x + vel[i].x * t);
+                float wgt = 1f / (t + 0.25f);
+                botBins[Mathf.Clamp((int)(xp / (W / NB)), 0, NB - 1)] += wgt;
+                total += wgt;
             }
-            paddleX = Mathf.Clamp(Mathf.MoveTowards(paddleX, bx, 40f * Time.deltaTime), paddleHalf, W - paddleHalf);
+            if (total <= 0f) return lowY < float.MaxValue ? lowX : paddleX;
+            int k = (int)(paddleHalf / (W / NB));
+            float best = float.MinValue; int bj = 0;
+            for (int j = 0; j < NB; j++)
+            {
+                float sc = 0f;
+                for (int q = j - k; q <= j + k; q++)
+                    if (q >= 0 && q < NB) sc += botBins[q] * (1f - 0.7f * Mathf.Abs(q - j) / (k + 1f));
+                sc -= total * 0.004f * Mathf.Abs((j + 0.5f) * W / NB - paddleX);
+                if (sc > best) { best = sc; bj = j; }
+            }
+            return (bj + 0.5f) * W / NB + BotGauss() * 0.10f;
+        }
+
+        float BotAimAngle()
+        {
+            if (grid == null || ballCount == 0) return 0.22f;
+            const int C = BrickGrid.Cols, R = BrickGrid.Rows;
+            var depth = new int[C];
+            int bestD = 0;
+            for (int c = 0; c < C; c++)
+            {
+                int r = R - 1, d = 0;
+                while (r >= 0 && grid.Cells[r * C + c] == BrickGrid.Empty) { r--; d++; }
+                depth[c] = d; if (d > bestD) bestD = d;
+            }
+            var cand = new System.Collections.Generic.List<int>();
+            for (int c = 0; c < C; c++) if (depth[c] >= bestD - 2) cand.Add(c);
+            int pick = cand[rng.NextInt(cand.Count)];
+            float2 o = pos[0];
+            float tx = (pick + 0.5f) * BrickGrid.CellSize, ty = gridTop - (R - depth[pick] + 0.5f) * BrickGrid.CellSize;
+            float a = Mathf.Atan2(tx - o.x, Mathf.Max(0.3f, ty - o.y)) + BotGauss() * 0.04f;
+            return Mathf.Clamp(a, -1.2f, 1.2f);
         }
 
         public static bool DevBuild => Debug.isDebugBuild && !(Application.isEditor && PlayerPrefs.GetInt("bh_storeShots", 0) == 1);
-        static bool TestUnlock => DevBuild && SaveSystem.Data != null && SaveSystem.Data.testUnlockAll;
+        static bool TestUnlock => (DevBuild || StoreShots) && SaveSystem.Data != null && SaveSystem.Data.testUnlockAll;
 
         public bool HasWorld(int n) => FindWorld(n) != null;
         public bool IsWorldUnlocked(int n) => n <= 1 || TestUnlock || SaveSystem.TotalStars(n - 1) >= 45;
