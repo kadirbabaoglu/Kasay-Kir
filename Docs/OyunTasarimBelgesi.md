@@ -12,7 +12,7 @@ Ball Heist (Türkçe mağazada "Ball Heist: Kasayı Kır"), tuğlalardan yapılm
 | Platform | Önce Android, sonra iOS; dikey ekran |
 | Motor | Unity 6.6 (6000.6.12f1), 2D, URP, C#; 6.7 LTS çıkınca ona geçilir |
 | Oyuncu | Tek kişilik, internetsiz |
-| Bölüm | İlk sürümde 5 dünya × 30 bölüm = 150 bölüm; 6.–10. dünyalar her ay bir güncellemeyle gelir |
+| Bölüm | 10 dünya × 30 bölüm = 300 bölüm (4 Aralık 2026'da 6.–10. dünyalar da ilk sürüme alındı) |
 | Gelir | Reklam (LevelPlay): isteğe bağlı ödüllü reklam ve seyrek ara reklam |
 | Akıcılık hedefi | En ucuz telefonda, ekranda 1.000 top varken bile sabit 60 kare/saniye |
 | Boyut hedefi | APK en çok 50 MB; açılış en çok 3 saniye |
@@ -79,8 +79,8 @@ Her dünya bir yeni tuğla türü getirir; ilk görüldüğünde kısa bir ipucu
 | Çoğaltan | Mor, "×2" yazan | İçinden geçen top ikiye bölünür (kendisi kırılmaz, 20 kullanımda söner) | 4 |
 | Anahtar | Turkuaz, anahtar simgeli | Kırılınca aynı renkli kilitli kapı açılır, yeni kanal belirir | 5 |
 | Buz | Açık mavi | İlk vuruşta çatlar, ikincide kırılır | 6 |
-| Hareketli sıra | Normal tuğla, kenarı okşu | Sıra halinde sağa sola kayar | 7 |
-| Tampon | Yuvarlak, parlak | Topu hızlandırarak geri iter (langirt gibi), kırılmaz | 8 |
+| Hareketli sıra | Turuncu, iki yana oklu | 1 vuruş. Satırındaki bütün hareketli tuğlalar yarım saniyede bir hücre birlikte kayar; önlerinden biri duvara, tuğlaya ya da kenara dayanınca yön değiştirir | 7 |
+| Tampon | Yuvarlak, pembe | Kırılmaz; topu yansıtır ve ±25° rastgele saptırır (langirt gibi) | 8 |
 | Elmas | Yeşil küçük taş | Kırılınca 5 altın verir | 2 |
 
 **Bölüm içi güçler** bazı tuğlalardan kapsül olarak düşer, raketle yakalanınca açılır:
@@ -99,7 +99,7 @@ Her dünya bir yeni tuğla türü getirir; ilk görüldüğünde kısa bir ipucu
 
 ## Bölüm sistemi
 
-Oyun 5 dünya × 30 bölüm = 150 bölümle çıkar; 6.–10. dünyalar aylık güncellemelerle gelir. Her dünyanın kendi kasası, renkleri ve yeni bir tuğla türü vardır.
+Oyun 10 dünya × 30 bölüm = 300 bölümle çıkar. Her dünyanın kendi kasası, renkleri, müziği ve yeni bir tuğla türü vardır.
 
 **Tuğla sayısı:** Izgara 40 × 60 = 2.400 hücredir; duvar, kanal ve topların dolaşacağı boşluk için bir bölümde en çok 1.900 tuğla hücresi olur. İleri dünyalarda zorluk hücre sayısıyla değil, sert tuğlalarla (2–5 vuruş) artar. Aşağıdaki tabloda tuğla hücresi ve toplam vuruş ayrı yazılıdır.
 
@@ -141,8 +141,8 @@ Her dünyanın klasöründe (`Assets/_Project/Levels/WorldNN`) PNG'lerin yanınd
 - Tuğla sayısı ve kasanın ne kadar derinde olduğu artar.
 - Huniler daralır, duvarlar labirente döner.
 - Sert tuğla oranı yükselir.
-- Top hızı dünya içinde yükselir (1. dünyada 8,8 → 10,0; 5. dünyada 10,2 → 11,4; patronlarda +0,3).
-- Raket dünyadan dünyaya küçülür: ekranın %30 / 28 / 27 / 24 / 24'ü.
+- Top hızı dünya içinde yükselir (1. dünyada 8,8 → 10,0; 5. dünyada 10,2 → 11,4; 10. dünyada 11,1 → 12,3; patronlarda +0,3).
+- Raket dünyadan dünyaya küçülür: ekranın %30 / 28 / 27 / 24 / 24 / 24 / 23 / 23 / 22 / 22'si.
 - Bazı bölümler 3 topla başlar ama kasası çok derindedir.
 
 **Ritim:** Her 10. bölüm bir "patron kasası"dır: dünyasının en büyük ve en karışık kasası (her dünyanın en karmaşık yapısı; 10. dünyada 3.000 vuruşa kadar).
@@ -157,7 +157,7 @@ Her dünyanın klasöründe (`Assets/_Project/Levels/WorldNN`) PNG'lerin yanınd
 
 Bir sonraki dünya, önceki dünyanın 90 yıldızından 45'i toplanınca açılır. Bölümler 60–150 saniye sürer.
 
-**Uyarlanan zorluk:** Aynı bölüm 3 kez kaybedilirse sonraki denemede +3 top ve bütün bölüm boyu geniş raket hediye edilir. Ölçümde hediyeli denemenin kazanma olasılığı ortalama 0,95; en zor bölümde bile beklenen deneme sayısı 2,8'i geçmez.
+**Uyarlanan zorluk:** Aynı bölüm 3 kez kaybedilirse sonraki denemede +3 top ve bütün bölüm boyu geniş raket hediye edilir. Ölçümde hediyeli denemenin kazanma olasılığı ortalama 0,95 (6.–10. dünyalarda 0,88); en zor bölümde bile beklenen deneme sayısı 2,8'i geçmez.
 
 ## Zorluk ve ilerleme modeli
 
@@ -214,6 +214,28 @@ Böylece her dünya kolay başlar, zorlaşır; bir sonraki dünya bir öncekinin
 - En büyük iki sapma patronlarda: 4-30 çok kolay (0,75, hedef 0,40), 2-30 çok zor (0,30, hedef 0,46).
 
 Bunlar ya şablonun bütün varyantlarında hedefe inmeyen yapılar, ya da hız sınırına (rampa +1,0) dayanan bölümler. Gerçek oyuncu verisi gelince ilk düzeltilecekler bunlar.
+
+**6.–10. dünyalar** (150 bölüm, 4 Aralık 2026; araçlar `Tools/sim/tune_new.py` ve devamı, sıra `Tools/sim/README.md`'de):
+
+- Hedef eğrisi aynı kuralla, daha aşağıdan: a = 0,77 / 0,75 / 0,73 / 0,71 / 0,69; z = 0,48 / 0,47 / 0,46 / 0,45 / 0,44; alt sınır 0,33.
+- Raket %24 / 23 / 23 / 22 / 22. Hız rampası 6. dünyada 10,3 → 11,5, 10. dünyada 11,1 → 12,3 (patron +0,3). Ayar, hızı rampanın 2,6 altına kadar indirebilir; tavan 13.
+- Simülatöre hareketli sıra (0,5 saniyede bir kayar, engele gelince döner) ve tampon (kırılmaz, topu ±0,45 radyan saptırır) oyundaki kurallarla eklendi.
+- Ayar dört geçişte yapıldı. İlk geçişte 44 bölüm hedeften 0,15'ten çok saptı; 9. ve 10. dünya çok zordu (orta p 0,54 ve 0,44, hedef 0,60 ve 0,59). Sonraki geçişler sapan bölümlerde daha çok harita varyantı, daha çok başlangıç topu ve daha düşük hız denedi. Çok uzun süren bölümlerde (400 saniyeyi aşan denemeler) başlangıç topu artınca bölüm hem kısaldı hem kolaylaştı. 10-1 ve 10-13'te şablon hiçbir varyantta hedefe inmedi; 10-1 beş kuleli gökdelene, 10-13 sikke yığınına çevrildi.
+
+| Dünya | Hedef p | Orta p | Zayıf p | İyi p | Hız | Raket | Beklenen deneme | Süre | Beklenen yıldız | P(45 yıldız) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 6 | 0,64 | 0,66 | 0,14 | 0,91 | 8,5–13,0 | %24 | 47 | 67 dk | 48,8 | 0,94 |
+| 7 | 0,63 | 0,66 | 0,17 | 0,88 | 8,4–13,0 | %23 | 47 | 69 dk | 49,1 | 0,95 |
+| 8 | 0,61 | 0,63 | 0,14 | 0,96 | 9,0–13,0 | %23 | 49 | 44 dk | 49,3 | 0,96 |
+| 9 | 0,60 | 0,60 | 0,11 | 0,89 | 9,4–13,0 | %22 | 51 | 69 dk | 49,5 | 0,96 |
+| 10 | 0,59 | 0,58 | 0,11 | 0,92 | 9,1–13,0 | %22 | 53 | 57 dk | 49,0 | 0,95 |
+
+- Hedeften sapma: ortalama mutlak 0,062, RMS 0,078. 150 bölümün 124'ü ±0,10, 144'ü ±0,15 içinde (1.–5. dünyalardan daha iyi).
+- Patronlar: ölçülen 0,45, hedef 0,43.
+- Hedeften çok zor kalan bölüm yok. Kolay kalanlar (6): 6-27, 7-16, 7-28, 8-12, 8-17, 9-29; hepsi hız tavanına (13) dayanıyor.
+- Hediyeli denemenin kazanma olasılığı ortalama 0,88 (en düşük 0,62); en zor bölümde beklenen deneme 2,7.
+- 122 bölüm 1 topla başlar. 4 bölüm (7-14, 10-15, 10-22, 10-26) 8–10 topla başlar ama kasası çok derindedir.
+- Orta oyuncu 6.–10. dünyaları ≈246 denemede, ≈5 saat 7 dakikada bitirir; kazanılan bölüm ortalama 75 saniye. Bütün oyun (300 bölüm) ≈464 deneme, ≈9,5 saat.
 
 **Hazırlık güçleri.** Her güç 50 bölümde × 40 tohumla, güçlü ve güçsüz oynatıldı:
 
@@ -293,7 +315,8 @@ Tek para birimi altındır; gelir reklamdan gelir ve reklamlar az tutulur (Kadir
 **Ara reklam:**
 
 - İlk 10 bölümde hiç yok.
-- Sonra en az 3 bölümde bir ve en az 4 dakika arayla.
+- Sonra en az 8 bölüm sonunda bir (kazanma ya da kaybetme) ve en az 4 dakika arayla.
+- Sırası gelen reklam hemen kayda "borç" olarak yazılır ve yalnız reklam kapanınca silinir. Oyuncu sonuç ekranında oyunu kapatıp açsa, reklam açıkken uygulamayı kapatsa ya da internetini kesse de borç kalır; reklam bir sonraki fırsatta (sonuç ekranından çıkış ya da bölümün BAŞLA'sı) gösterilir. Reklam hazır değilse oyun bekletilmez.
 - Yalnız bölüm sonunda çıkar, oyun ortasında asla.
 - Ödüllü reklam izlendiyse sonraki 2 bölüm sonunda yok.
 - Banner reklam yok.
@@ -363,7 +386,7 @@ Arayüz az yazılı, büyük düğmeli ve tek elle kullanılır: düğmeler en a
 | --- | --- |
 | Açılış | Logo, en çok 2 saniye |
 | Ana menü | OYNA (sıradaki bölüm), Dünyalar, Mağaza, Görevler, Günlük ödül, Günün Kasası, Ayarlar; altın sayacı; alınacak ödül varsa düğmede kırmızı rozet |
-| Dünya haritası | 30 bölüm düğümü, yıldızlar, kilitler, patron kasası simgesi; dünyalar arasında kaydırma |
+| Dünya haritası | 30 bölüm düğümü, yıldızlar, kilitler, patron kasası simgesi; dünyalar arasında kaydırma. Üstteki kart sonraki dünyanın kilidine kalan yıldızı (x / 45), son dünyada ise dünyanın bütün yıldızlarını (x / 90) gösterir |
 | Bölüm öncesi | 3 yıldız hedefi, hazırlık gücü seçimi (+5 top, kalkan, geniş raket), BAŞLA |
 | Oyun içi | Üstte TOP, KAYIP, KALAN TUĞLA ve duraklat; altında kasa ilerleme çubuğu; altta raket |
 | Duraklatma | Devam, Yeniden başla, Ayarlar, Ana menü |
@@ -446,7 +469,7 @@ Akıcılığın sırrı topların Unity'nin genel fizik motoruyla değil, oyuna 
 8. **Reklam ve istatistik.**
    - &#91;Kadir\] LevelPlay'de yeni uygulama ve reklam birimleri.
    - &#91;Claude\] Eklenti, kurallar, izin pencereleri, gizlilik sayfası.
-9. **150 bölüm.** 1.–5. dünyaların tamamı, bot testi, dengeleme. 6.–10. dünyalar yayından sonra aylık güncellemelerle.
+9. **300 bölüm.** 10 dünyanın tamamı, bot testi, dengeleme.
 10. **Yayın.**
     - &#91;Claude\] İkon, ekran görüntüleri, kısa video, mağaza metinleri.
     - &#91;Kadir\] Google Play hesabı, imza anahtarı, kapalı test (12 kişi, 14 gün), yayın.
@@ -462,7 +485,7 @@ Aşağıdaki kararlar 3 Aralık 2026'da verildi.
 | Oyunun adı | "Ball Heist" (Türkçe alt başlık "Kasayı Kır") | Hem topları hem kasa soygununu söylüyor, bütün dünyalara uyuyor, iki dilde de okunuyor. İlk ad "Kasayı Kır"ın İngilizcesi "Break the Vault", kasa kırma oyunları (VaultBreaker, Vault Crackers, Vault Blast) arasında kayboluyordu. Elenenler: Ballion (Raw Fury'nin Ballionaire oyununa çok yakın), Vault Rush (Google Play'de var), Goldfall (aynı adlı bir MMORPG var), Açık Kasa ve Top Patlat (aynı adlı oyunlar var). Aramada "Ball Heist" adlı oyun çıkmadı; son kontrol ve marka araştırması yayın adımında yapılır |
 | Satın alma | İlk sürümde yok. Yayından bir ay sonra istatistiğe göre tek seferlik "Reklamları kaldır" eklenebilir | Ödeme profili, vergi formu ve satın alma testi ilk yayını geciktirir; reklam zaten az |
 | Kontrol | Raket ve ilk atışta nişan | Editörde oynandı, çalışıyor |
-| İlk sürümdeki bölüm sayısı | 150 (5 dünya); 6.–10. dünyalar ayda bir güncellemeyle | Yayın hızlanır, beş aylık güncelleme takvimi hazır olur |
+| İlk sürümdeki bölüm sayısı | 300 (10 dünya); ilk karar 150'ydi, 4 Aralık'ta Kadir'in isteğiyle hepsi ilk sürüme alındı | Oyuncu ilk günden bütün içeriği görür; yeni dünyalar sonra eklenebilir |
 | Bulut kaydı | İlk sürümde yok. Kayıt dosyası sürüm numaralı tutulur, sonra Google Play Games kaydı eklenir | Giriş, ağ ve veri güvenliği formu ilk sürüme iş ekler |
 | Izgara | 40 × 60 kalır; bölüm başına en çok 1.900 tuğla hücresi, zorluk sert tuğlalarla | Telefonda tuğla ~9 nokta genişlikte; daha sık ızgarada okunmaz |
 | Unity sürümü | 6.6 ile başlandı, 6.7 LTS çıkınca geçilir | 6.6 kuruluydu; 6.7 LTS'ye en kısa geçiş 6.6'dan |

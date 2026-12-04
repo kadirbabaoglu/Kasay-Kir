@@ -25,6 +25,8 @@ namespace KasayiKir
         public int Cols, Rows, Substeps;
 
         const byte MultiplierCell = 6;
+        const byte BumperCell = 12;
+        const float BumperKick = 0.9f;   // tampon topu yansıtır ve ±0,45 rad saptırır (langirt)
         const float SplitCooldown = 0.35f;
 
         bool Solid(int c) => c >= 0 && Cells[c] != 0 && Cells[c] != MultiplierCell;
@@ -35,6 +37,14 @@ namespace KasayiKir
             int r = (int)math.floor((GridTop - y) / Cell);
             if (cx < 0 || cx >= Cols || r < 0 || r >= Rows) return -1;
             return r * Cols + cx;
+        }
+
+        static float2 Kick(float2 v, int i, int s, int c)
+        {
+            uint h = math.hash(new int3(i, s, c));
+            float a = ((h & 1023u) / 1023f - 0.5f) * BumperKick;
+            float cs = math.cos(a), sn = math.sin(a);
+            return new float2(v.x * cs - v.y * sn, v.x * sn + v.y * cs);
         }
 
         public void Execute(int i)
@@ -49,7 +59,7 @@ namespace KasayiKir
                 // Yatay
                 float nx = p.x + v.x * h;
                 int c = CellAt(nx + math.sign(v.x) * Radius, p.y);
-                if (Solid(c)) { v.x = -v.x; Hits.Enqueue(c); }
+                if (Solid(c)) { v.x = -v.x; Hits.Enqueue(c); if (Cells[c] == BumperCell) v = Kick(v, i, s, c); }
                 else p.x = nx;
                 if (p.x < Radius) { p.x = Radius; v.x = math.abs(v.x); }
                 else if (p.x > Width - Radius) { p.x = Width - Radius; v.x = -math.abs(v.x); }
@@ -57,7 +67,7 @@ namespace KasayiKir
                 // Dikey
                 float ny = p.y + v.y * h;
                 c = CellAt(p.x, ny + math.sign(v.y) * Radius);
-                if (Solid(c)) { v.y = -v.y; Hits.Enqueue(c); }
+                if (Solid(c)) { v.y = -v.y; Hits.Enqueue(c); if (Cells[c] == BumperCell) v = Kick(v, i, s + 7, c); }
                 else if (v.y < 0f && p.y - Radius >= PaddleTop && ny - Radius < PaddleTop &&
                          math.abs(p.x - PaddleX) <= PaddleHalf + Radius)
                 {

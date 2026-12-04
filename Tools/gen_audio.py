@@ -210,4 +210,44 @@ def arp5(ch, b):
 loop_music("music_world05", 80, 8, [[50, 57, 62], [51, 55, 58], [43, 50, 55], [45, 50, 57]], arp5, wave='tri', arp_vol=0.17,
            drum=[(0, 'k'), (2.5, 'h'), (3, 'k')])
 
+# 6. dünya, buz kalesi: berrak, E majör, çan gibi yüksek arpej
+def arp6(ch, b):
+    pat = [ch[0]+24, ch[2]+12, ch[1]+24, ch[2]+12, ch[0]+24, ch[1]+12, ch[2]+24, ch[1]+12]
+    return [(k * 0.5, pat[k], 0.9) for k in range(8)]
+loop_music("music_world06", 88, 8, [[52, 56, 59], [49, 52, 56], [45, 49, 52], [47, 51, 54]], arp6, wave='sin', arp_vol=0.13,
+           drum=[(0, 'k'), (2, 'h'), (3, 'k')])
+
+# 7. dünya, şeker fabrikası: oyuncaklı, F majör, sekizlik zıplayan bas
+def arp7(ch, b):
+    pat = [ch[0]+12, ch[1]+12, ch[2]+12, ch[1]+12, ch[0]+24, ch[2]+12, ch[1]+12, ch[2]+12]
+    return [(k * 0.5, pat[k], 0.35) for k in range(8)]
+loop_music("music_world07", 124, 8, [[53, 57, 60], [50, 53, 57], [46, 50, 53], [48, 52, 55]], arp7, wave='sq', arp_vol=0.08,
+           lead=[(b*4 + o, m, 0.45) for b, ms in enumerate([[77, 76, 72, 74], [74, 72, 69, 72], [70, 72, 74, 77], [76, 72, 67, 72]] * 2)
+                 for o, m in zip([0, 1, 2, 3], ms)],
+           drum=[(0, 'k'), (1, 'h'), (2, 'k'), (3, 'h'), (3.5, 'h')])
+
+# 8. dünya, langirt: hareketli, A minör, kayan arpej
+def arp8(ch, b):
+    pat = [ch[0]+12, ch[2]+12, ch[0]+24, ch[2]+12, ch[1]+12, ch[2]+12, ch[0]+24, ch[1]+24]
+    return [(k * 0.5, pat[k], 0.3) for k in range(8)]
+loop_music("music_world08", 128, 8, [[45, 48, 52], [41, 45, 48], [43, 47, 50], [40, 44, 47]], arp8, wave='sq', arp_vol=0.08,
+           drum=[(0, 'k'), (0.5, 'h'), (1, 'k'), (1.5, 'h'), (2, 'k'), (2.5, 'h'), (3, 'k'), (3.5, 'h')])
+
+# 9. dünya, robot laboratuvarı: mekanik, D Dor, on altılık arpej
+def arp9(ch, b):
+    sc = [62, 64, 65, 67, 69, 71, 72, 74]
+    pat = [0, 4, 2, 6, 1, 5, 3, 7]
+    return [(k * 0.25, sc[pat[(k + b) % 8]], 0.2) for k in range(16)]
+loop_music("music_world09", 104, 8, [[50, 53, 57], [48, 52, 55], [55, 59, 62], [53, 57, 60]], arp9, wave='sq', arp_vol=0.06,
+           drum=[(0, 'k'), (1, 'h'), (1.75, 'k'), (2, 'k'), (3, 'h')])
+
+# 10. dünya, altın şehir: görkemli, C majör, geniş akorlar ve melodi
+def arp10(ch, b):
+    pat = [ch[0]+12, ch[1]+12, ch[2]+12, ch[0]+24]
+    return [(k * 1.0, pat[k], 0.9) for k in range(4)] + [(k * 1.0 + 0.5, pat[(k + 2) % 4], 0.4) for k in range(4)]
+loop_music("music_world10", 92, 8, [[48, 52, 55], [45, 48, 52], [41, 45, 48], [43, 47, 50]], arp10, wave='tri', arp_vol=0.14,
+           lead=[(b*4 + o, m, 1.6) for b, ms in enumerate([[72, 76], [74, 72], [69, 72], [71, 74]] * 2)
+                 for o, m in zip([0, 2], ms)],
+           drum=[(0, 'k'), (2, 'k'), (3, 'h')])
+
 print(sorted(os.listdir(OUT)))

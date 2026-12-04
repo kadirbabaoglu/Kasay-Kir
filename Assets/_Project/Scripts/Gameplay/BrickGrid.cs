@@ -12,13 +12,20 @@ namespace KasayiKir
         public const float Width = 10f;
         public const float CellSize = Width / Cols;
         public const byte Empty = 0, Normal = 1, Gold = 2, Wall = 3, Hard = 4, Explosive = 5,
-                          Multiplier = 6, Key = 7, Door = 8, Diamond = 9, Ice = 10;
+                          Multiplier = 6, Key = 7, Door = 8, Diamond = 9, Ice = 10,
+                          Mover = 11, Bumper = 12;
         public const int MultiplierUses = 20;
-        const int Slots = 16;   // atlas: 16 kare x 32 piksel
+        public const int Slots = 18;   // atlas: 18 kare x 32 piksel
+        // Hareketli sıra (7. dünya): bir satırdaki hareketli tuğlalar birlikte kayar, önü kapanınca geri döner.
+        public const float MovePeriod = 0.5f;
 
         public NativeArray<byte> Cells;
         readonly byte[] hp;
         readonly byte[] uses;
+        readonly sbyte[] rowDir = new sbyte[Rows];
+        readonly short[] rowMovers = new short[Rows];
+        int moversLeft;
+        float moveAcc;
         public int BricksLeft { get; private set; }
         public int GoldLeft { get; private set; }
         public int GoldTotal { get; private set; }
@@ -40,6 +47,8 @@ namespace KasayiKir
         static readonly Color32 CDoor = new Color32(15, 118, 110, 255);
         static readonly Color32 CDiamond = new Color32(52, 211, 153, 255);
         static readonly Color32 CIce = new Color32(189, 231, 255, 255);
+        static readonly Color32 CMover = new Color32(255, 150, 90, 255);
+        static readonly Color32 CBumper = new Color32(255, 122, 217, 255);
         static readonly Color32[] CHard =
         {
             new Color32(180, 187, 204, 255), new Color32(180, 187, 204, 255), new Color32(160, 168, 188, 255),
@@ -70,7 +79,7 @@ namespace KasayiKir
         }
 
         public static bool IsBreakable(byte k) =>
-            k == Normal || k == Gold || k == Hard || k == Explosive || k == Key || k == Diamond || k == Ice;
+            k == Normal || k == Gold || k == Hard || k == Explosive || k == Key || k == Diamond || k == Ice || k == Mover;
 
         // Bölüm verisi yokken kullanılan deneme kasası.
         public void LoadTestVault(float top)
@@ -125,9 +134,12 @@ namespace KasayiKir
         void Finish()
         {
             int bricks = 0, gold = 0, mask = 0;
+            moversLeft = 0; moveAcc = 0f;
+            for (int r = 0; r < Rows; r++) { rowMovers[r] = 0; rowDir[r] = (sbyte)(r % 2 == 0 ? 1 : -1); }
             for (int i = 0; i < Cells.Length; i++)
             {
                 byte k = Cells[i];
+                if (k == Mover) { rowMovers[i / Cols]++; moversLeft++; }
                 if (IsBreakable(k)) bricks++;
                 if (k == Gold) gold++;
                 if (k != Empty) mask |= 1 << k;
@@ -175,6 +187,7 @@ namespace KasayiKir
             Cells[i] = Empty;
             BricksLeft--;
             if (k == Gold) GoldLeft--;
+            if (k == Mover) { rowMovers[i / Cols]--; moversLeft--; }
             WriteQuad(i);
             dirtyVerts = true;
         }
@@ -213,6 +226,39 @@ namespace KasayiKir
 
         public int Uses(int i) => uses[i];
 
+        // Hareketli sıralar: her MovePeriod'da satırdaki bütün hareketli tuğlalar birlikte bir hücre kayar.
+        // Önlerinden biri duvara, başka bir tuğlaya ya da kenara dayanırsa satır o adımda kaymaz, yön değiştirir.
+        public void TickMovers(float dt)
+        {
+            if (moversLeft <= 0) return;
+            moveAcc += dt;
+            while (moveAcc >= MovePeriod)
+            {
+                moveAcc -= MovePeriod;
+                for (int r = 0; r < Rows; r++) if (rowMovers[r] > 0) StepRow(r);
+            }
+        }
+
+        void StepRow(int r)
+        {
+            int d = rowDir[r], b = r * Cols;
+            for (int c = 0; c < Cols; c++)
+            {
+                if (Cells[b + c] != Mover) continue;
+                int t = c + d;
+                if (t < 0 || t >= Cols || (Cells[b + t] != Empty && Cells[b + t] != Mover)) { rowDir[r] = (sbyte)-d; return; }
+            }
+            int c0 = d > 0 ? Cols - 1 : 0, c1 = d > 0 ? -1 : Cols;
+            for (int c = c0; c != c1; c -= d)
+            {
+                if (Cells[b + c] != Mover) continue;
+                Cells[b + c + d] = Mover; hp[b + c + d] = 1;
+                Cells[b + c] = Empty;
+                WriteQuad(b + c + d); WriteQuad(b + c);
+            }
+            dirtyVerts = dirtyLook = true;
+        }
+
         public void Upload()
         {
             if (dirtyVerts) mesh.vertices = verts;
@@ -249,6 +295,8 @@ namespace KasayiKir
                 case Key: c = CKey; slot = 10; break;
                 case Diamond: c = CDiamond; slot = 12; inset = 0.04f; break;
                 case Ice: c = CIce; slot = hp[i] > 1 ? 13 : 14; break;
+                case Mover: c = CMover; slot = 15; break;
+                case Bumper: c = CBumper; slot = 16; inset = 0.02f; break;
                 default: c = CNormal; slot = 0; break;
             }
             if (inset > 0f)
@@ -280,6 +328,8 @@ namespace KasayiKir
                 case Door: return CDoor;
                 case Diamond: return CDiamond;
                 case Ice: return CIce;
+                case Mover: return CMover;
+                case Bumper: return CBumper;
                 default: return CNormal;
             }
         }

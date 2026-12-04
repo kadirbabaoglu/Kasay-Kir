@@ -39,10 +39,10 @@ namespace KasayiKir
 
         // 512x32 tuğla atlası, 16 kare (32x32). Gri tonlu çizilir, renk köşe rengiyle verilir.
         //  0 normal, 1 duvar, 2 çizgili altın, 3-7 sert (1-5), 8 patlayan, 9 çoğaltan (x2),
-        //  10 anahtar, 11 kilitli kapı, 12 elmas, 13 buz, 14 çatlak buz, 15 boş.
+        //  10 anahtar, 11 kilitli kapı, 12 elmas, 13 buz, 14 çatlak buz, 15 hareketli (oklar), 16 tampon, 17 boş.
         public static Texture2D BrickAtlas()
         {
-            const int S = 32, N = 16, W = S * N;
+            const int S = 32, N = BrickGrid.Slots, W = S * N;
             var t = New(W, S);
             var px = new Color32[W * S];
             for (int slot = 0; slot < N; slot++)
@@ -114,6 +114,24 @@ namespace KasayiKir
                         if (Mathf.Abs(fy - cy) < 1.1f) v = 0.35f;
                     }
                     return Gray(v * 0.92f, a);
+                }
+                case 15:
+                {
+                    // hareketli: iki yana bakan oklar
+                    float ay = Mathf.Abs(fy - 16f);
+                    bool arrowL = fx > 4f && fx < 12f && ay < (fx - 4f) * 0.75f;
+                    bool arrowR = fx > 20f && fx < 28f && ay < (28f - fx) * 0.75f;
+                    bool bar = fx >= 11f && fx <= 21f && ay < 1.5f;
+                    return Gray(arrowL || arrowR || bar ? 0.98f : shade * 0.82f, a);
+                }
+                case 16:
+                {
+                    // tampon: yuvarlak, parlak halka
+                    float d = Mathf.Sqrt((fx - 16f) * (fx - 16f) + (fy - 16f) * (fy - 16f));
+                    if (d > 15f) return Gray(0f, 0f);
+                    float v = d > 12f ? 0.75f : d > 8.5f ? 1f : d > 5f ? 0.7f : 0.95f;
+                    if (Mathf.Sqrt((fx - 12f) * (fx - 12f) + (fy - 21f) * (fy - 21f)) < 2.5f) v = 1f;
+                    return Gray(v, Mathf.Clamp01(15f - d));
                 }
                 default:
                     return Gray(shade, a);

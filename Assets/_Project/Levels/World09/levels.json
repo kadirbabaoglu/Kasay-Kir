@@ -1,0 +1,216 @@
+{
+ "name": "Robot laboratuvarı",
+ "paddle": 22,
+ "levels": [
+  {
+   "file": "Bolum_09_01.png",
+   "startBalls": 1,
+   "twoStarBalls": 315,
+   "speed": 9.7,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_02.png",
+   "startBalls": 1,
+   "twoStarBalls": 310,
+   "speed": 9.74,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_03.png",
+   "startBalls": 2,
+   "twoStarBalls": 310,
+   "speed": 9.94,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_04.png",
+   "startBalls": 1,
+   "twoStarBalls": 395,
+   "speed": 9.85,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_05.png",
+   "startBalls": 1,
+   "twoStarBalls": 340,
+   "speed": 9.7,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_06.png",
+   "startBalls": 1,
+   "twoStarBalls": 305,
+   "speed": 12.19,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_07.png",
+   "startBalls": 1,
+   "twoStarBalls": 445,
+   "speed": 11.37,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_08.png",
+   "startBalls": 1,
+   "twoStarBalls": 140,
+   "speed": 12.51,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_09.png",
+   "startBalls": 1,
+   "twoStarBalls": 150,
+   "speed": 10.16,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_10.png",
+   "startBalls": 1,
+   "twoStarBalls": 385,
+   "speed": 9.77,
+   "boss": true
+  },
+  {
+   "file": "Bolum_09_11.png",
+   "startBalls": 1,
+   "twoStarBalls": 360,
+   "speed": 12.31,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_12.png",
+   "startBalls": 1,
+   "twoStarBalls": 465,
+   "speed": 11.03,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_13.png",
+   "startBalls": 1,
+   "twoStarBalls": 595,
+   "speed": 10.2,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_14.png",
+   "startBalls": 1,
+   "twoStarBalls": 395,
+   "speed": 10.24,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_15.png",
+   "startBalls": 1,
+   "twoStarBalls": 240,
+   "speed": 12.48,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_16.png",
+   "startBalls": 1,
+   "twoStarBalls": 525,
+   "speed": 10.47,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_17.png",
+   "startBalls": 1,
+   "twoStarBalls": 270,
+   "speed": 12.56,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_18.png",
+   "startBalls": 1,
+   "twoStarBalls": 420,
+   "speed": 12.6,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_19.png",
+   "startBalls": 1,
+   "twoStarBalls": 355,
+   "speed": 10.44,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_20.png",
+   "startBalls": 1,
+   "twoStarBalls": 455,
+   "speed": 11.39,
+   "boss": true
+  },
+  {
+   "file": "Bolum_09_21.png",
+   "startBalls": 1,
+   "twoStarBalls": 280,
+   "speed": 10.53,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_22.png",
+   "startBalls": 1,
+   "twoStarBalls": 425,
+   "speed": 10.69,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_23.png",
+   "startBalls": 1,
+   "twoStarBalls": 390,
+   "speed": 10.01,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_24.png",
+   "startBalls": 1,
+   "twoStarBalls": 385,
+   "speed": 11.58,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_25.png",
+   "startBalls": 1,
+   "twoStarBalls": 360,
+   "speed": 10.69,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_26.png",
+   "startBalls": 1,
+   "twoStarBalls": 215,
+   "speed": 12.25,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_27.png",
+   "startBalls": 2,
+   "twoStarBalls": 425,
+   "speed": 9.38,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_28.png",
+   "startBalls": 1,
+   "twoStarBalls": 575,
+   "speed": 11.11,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_29.png",
+   "startBalls": 1,
+   "twoStarBalls": 405,
+   "speed": 13.0,
+   "boss": false
+  },
+  {
+   "file": "Bolum_09_30.png",
+   "startBalls": 1,
+   "twoStarBalls": 525,
+   "speed": 13.0,
+   "boss": true
+  }
+ ]
+}

@@ -19,7 +19,9 @@
 #define MAXCAPS 6
 #define NBINS 80
 
-enum { EMPTY = 0, NORMAL = 1, GOLD = 2, WALL = 3, HARD = 4, EXPL = 5, MULT = 6, KEY = 7, DOOR = 8, DIAM = 9, ICE = 10 };
+enum { EMPTY = 0, NORMAL = 1, GOLD = 2, WALL = 3, HARD = 4, EXPL = 5, MULT = 6, KEY = 7, DOOR = 8, DIAM = 9, ICE = 10, MOVER = 11, BUMPER = 12 };
+#define MOVEPERIOD 0.5f
+#define BUMPERKICK 0.9f
 enum { K_PLUS3, K_TIMES3, K_MULTI, K_WIDE, K_FIRE, K_SHIELD, K_SLOW };
 
 typedef struct {
@@ -39,6 +41,7 @@ typedef struct {
 } Result;
 
 static uint8_t cells[NC], hp[NC], uses[NC];
+static int8_t rowDir[ROWS]; static int16_t rowMov[ROWS]; static int moversLeft; static float moveAcc;
 static float px[MAXB], py[MAXB], vx[MAXB], vy[MAXB], cl[MAXB];
 static uint8_t lostf[MAXB];
 static int nb;
@@ -66,7 +69,7 @@ static inline int cellAt(float x, float y) {
     return r * COLS + cx;
 }
 static inline int solid(int c) { return c >= 0 && cells[c] != EMPTY && cells[c] != MULT; }
-static inline int breakable(uint8_t k) { return k == NORMAL || k == GOLD || k == HARD || k == EXPL || k == KEY || k == DIAM || k == ICE; }
+static inline int breakable(uint8_t k) { return k == NORMAL || k == GOLD || k == HARD || k == EXPL || k == KEY || k == DIAM || k == ICE || k == MOVER; }
 
 static void addBall(float x, float y, float angFromUp, float sp) {
     if (nb >= MAXB) { bonus++; return; }
@@ -78,6 +81,32 @@ static void removeCell(int c) {
     uint8_t k = cells[c];
     cells[c] = EMPTY; bricksLeft--;
     if (k == GOLD) goldLeft--;
+    if (k == MOVER) { rowMov[c / COLS]--; moversLeft--; }
+}
+
+static void stepRow(int r) {
+    int d = rowDir[r], b = r * COLS;
+    for (int c = 0; c < COLS; c++) {
+        if (cells[b + c] != MOVER) continue;
+        int t = c + d;
+        if (t < 0 || t >= COLS || (cells[b + t] != EMPTY && cells[b + t] != MOVER)) { rowDir[r] = (int8_t)-d; return; }
+    }
+    int c0 = d > 0 ? COLS - 1 : 0, c1 = d > 0 ? -1 : COLS;
+    for (int c = c0; c != c1; c -= d) {
+        if (cells[b + c] != MOVER) continue;
+        cells[b + c + d] = MOVER; hp[b + c + d] = 1; cells[b + c] = EMPTY;
+    }
+}
+
+static void tickMovers(float dt) {
+    if (moversLeft <= 0) return;
+    moveAcc += dt;
+    while (moveAcc >= MOVEPERIOD) { moveAcc -= MOVEPERIOD; for (int r = 0; r < ROWS; r++) if (rowMov[r] > 0) stepRow(r); }
+}
+
+static inline void kick(float* ax, float* ay) {
+    float a = (frand() - 0.5f) * BUMPERKICK, cs = cosf(a), sn = sinf(a);
+    float x = *ax * cs - *ay * sn, y = *ax * sn + *ay * cs; *ax = x; *ay = y;
 }
 
 static int pickCapsule(void) {
@@ -222,8 +251,10 @@ int simulate(const uint8_t* types, const uint8_t* hps, const Params* P, Result* 
     basePadHalf = WID * pct * 0.005f;
     padX = WID * 0.5f; wideLeft = fireLeft = slowLeft = 0; shieldLeft = 0;
     updatePaddle();
-    bricksLeft = goldLeft = 0; typeMask = 0;
+    bricksLeft = goldLeft = 0; typeMask = 0; moversLeft = 0; moveAcc = 0;
+    for (int r = 0; r < ROWS; r++) { rowMov[r] = 0; rowDir[r] = (int8_t)(r % 2 == 0 ? 1 : -1); }
     for (int i = 0; i < NC; i++) {
+        if (cells[i] == MOVER) { rowMov[i / COLS]++; moversLeft++; }
         if (breakable(cells[i])) bricksLeft++;
         if (cells[i] == GOLD) goldLeft++;
         if (cells[i]) typeMask |= 1 << cells[i];
@@ -258,6 +289,7 @@ int simulate(const uint8_t* types, const uint8_t* hps, const Params* P, Result* 
         padX += d > mv ? mv : (d < -mv ? -mv : d);
         padX = clampf(padX, padHalf, WID - padHalf);
 
+        tickMovers(dt);
         sinceBreak += dt;
         if (sinceBreak > 10) { speedMul += dt * 0.06f; if (speedMul > 1.6f) speedMul = 1.6f; }
         float speed = levelSpeed * speedMul * (slowLeft > 0 ? 0.55f : 1.f);
@@ -272,11 +304,11 @@ int simulate(const uint8_t* types, const uint8_t* hps, const Params* P, Result* 
             for (int s = 0; s < sub; s++) {
                 float nx = x + ax * h;
                 int c = cellAt(nx + sgn(ax) * R, y);
-                if (solid(c)) { ax = -ax; hitq[nh++] = c; } else x = nx;
+                if (solid(c)) { ax = -ax; hitq[nh++] = c; if (cells[c] == BUMPER) kick(&ax, &ay); } else x = nx;
                 if (x < R) { x = R; ax = fabsf(ax); } else if (x > WID - R) { x = WID - R; ax = -fabsf(ax); }
                 float ny = y + ay * h;
                 c = cellAt(x, ny + sgn(ay) * R);
-                if (solid(c)) { ay = -ay; hitq[nh++] = c; }
+                if (solid(c)) { ay = -ay; hitq[nh++] = c; if (cells[c] == BUMPER) kick(&ax, &ay); }
                 else if (ay < 0 && y - R >= padTop && ny - R < padTop && fabsf(x - padX) <= padHalf + R) {
                     float tt = clampf((x - padX) / padHalf, -1, 1), a = tt * MAXBOUNCE;
                     ax = sinf(a) * speed; ay = cosf(a) * speed; y = padTop + R;

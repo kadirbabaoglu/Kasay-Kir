@@ -2,7 +2,8 @@
 # Her bölüm 40x60 karakter ızgarasıdır, sonra renkli PNG'ye yazılır.
 #   .  boş          y  normal        g  altın kasa     w  çelik duvar
 #   2-5 sert (vuruş) e  patlayan      m  çoğaltan       k  anahtar
-#   d  kilitli kapı  j  elmas         i  buz            p  tampon (ileride)
+#   d  kilitli kapı  j  elmas         i  buz            p  tampon (kırılmaz, saptırır)
+#   h  hareketli tuğla (satırı boyunca kayar)
 import math, random
 from collections import deque
 
@@ -12,9 +13,10 @@ PAL = {
     '2': (160, 168, 188, 255), '3': (140, 149, 171, 255), '4': (120, 130, 154, 255), '5': (100, 111, 137, 255),
     'e': (255, 77, 77, 255), 'm': (168, 85, 247, 255), 'k': (45, 212, 191, 255), 'd': (15, 118, 110, 255),
     'i': (189, 231, 255, 255), 'p': (255, 122, 217, 255), 'j': (52, 211, 153, 255),
+    'h': (255, 150, 90, 255),
 }
-BREAKABLE = set('yg2345ekji')
-HITS = {'y': 1, 'g': 1, '2': 2, '3': 3, '4': 4, '5': 5, 'e': 1, 'k': 1, 'j': 1, 'i': 2}
+BREAKABLE = set('yg2345ekjih')
+HITS = {'y': 1, 'g': 1, '2': 2, '3': 3, '4': 4, '5': 5, 'e': 1, 'k': 1, 'j': 1, 'i': 2, 'h': 1}
 
 
 class G:
@@ -620,15 +622,15 @@ def fix_unreachable(g):
     # 1) kapılar kapalıyken en az bir anahtara ulaşılmalı
     keys = g.cells('k')
     if keys:
-        seen = reach(g, 'wd')
-        if not any(seen[r][c] for r, c in keys): connect(g, keys[0], 'w')
+        seen = reach(g, 'wdp')
+        if not any(seen[r][c] for r, c in keys): connect(g, keys[0], 'wp')
     # 2) kapılar açıkken her kırılabilir tuğlaya ulaşılmalı
     for _ in range(80):
-        seen = reach(g, 'w')
+        seen = reach(g, 'wp')
         bad = [(r, c) for r in range(ROWS) for c in range(COLS) if g.a[r][c] in BREAKABLE and not seen[r][c]]
         if not bad: return 0
-        if connect(g, bad[0], 'w') == 0: break
-    seen = reach(g, 'w')
+        if connect(g, bad[0], 'wp') == 0: break
+    seen = reach(g, 'wp')
     return sum(1 for r in range(ROWS) for c in range(COLS) if g.a[r][c] in BREAKABLE and not seen[r][c])
 
 def total_hits(g): return sum(HITS[x] for row in g.a for x in row if x in HITS)
@@ -816,3 +818,286 @@ def padlock(g, R, b):
     g.rect(32, 32, 18, 21, '.')
     g.disk(21, 19.5, 2.6, 'g'); g.rect(22, 27, 18, 21, 'g')
     g.rect(14, 14, 12, 13, '.'); g.rect(14, 14, 26, 27, '.')
+
+
+# ================= 6.-10. dünyalar: yeni özellikler =================
+def ice(g, R, share, style='depth'):
+    """Normal tuğlaların bir kısmını buza (2 vuruş) çevirir."""
+    ys = g.cells('y')
+    if not ys or share <= 0: return
+    golds = g.cells('g')
+    if style == 'depth':
+        dep = depth_map(g, 'wdp'); md = max([dep.get(rc, 0) for rc in ys] + [1])
+        for (r, c) in ys:
+            if R.random() < share * 2 * dep.get((r, c), 0) / md: g.a[r][c] = 'i'
+    elif style == 'shell' and golds:
+        for (r, c) in ys:
+            d = min(max(abs(r - a), abs(c - b2)) for a, b2 in golds)
+            if d <= 3 or R.random() < share * 0.4: g.a[r][c] = 'i'
+    elif style == 'bands':
+        for (r, c) in ys:
+            if (r // 2) % 3 == 0 and R.random() < share * 3: g.a[r][c] = 'i'
+    else:
+        for (r, c) in R.sample(ys, int(len(ys) * share)): g.a[r][c] = 'i'
+
+def mover_lane(g, r, c0, c1, seg, gap, phase=0):
+    """r satırında c0..c1 arası boş bir şerit açar, içine seg uzunlukta, gap aralıklı hareketli tuğlalar koyar.
+    Şeridin iki ucu duvarla kapanır; tuğlalar şerit içinde gidip gelir."""
+    g.rect(r, r, c0, c1, '.')
+    g.set(r, c0 - 1, 'w'); g.set(r, c1 + 1, 'w')
+    c = c0 + phase
+    while c + seg - 1 <= c1 - 1:
+        g.rect(r, r, c, c + seg - 1, 'h')
+        c += seg + gap
+
+def movers(g, R, style, n, b):
+    """Hareketli sıralar. 'mass': tuğla kütlesinin içinden geçen şeritler; 'gate': kasanın hemen altında bir kapı;
+    'open': açık alanda, çerçevenin altında süpüren sıralar."""
+    if n <= 0: return
+    golds = g.cells('g')
+    if style == 'gate' and golds:
+        r = min(ROWS - 3, max(r for r, _ in golds) + 2)
+        c0 = max(1, min(c for _, c in golds) - 4); c1 = min(38, max(c for _, c in golds) + 4)
+        mover_lane(g, r, c0, c1, 3, 3)
+        n -= 1
+    if style in ('mass', 'gate'):
+        top = max(4, (min(r for r, _ in golds) if golds else 8) + 2)
+        rows = [r for r in range(top, b - 1) if g.count('w') >= 0 and sum(1 for c in range(2, 38) if g.a[r][c] == 'w') <= 3]
+        R.shuffle(rows); used = []
+        for r in rows:
+            if n <= 0: break
+            if any(abs(r - u) < 4 for u in used): continue
+            # şerit duvar kesmesin: duvarsız en uzun aralık
+            best = (0, 0, 0); c = 1
+            while c < 39:
+                if g.a[r][c] in 'wd': c += 1; continue
+                s = c
+                while c < 39 and g.a[r][c] not in 'wd': c += 1
+                if c - s > best[0]: best = (c - s, s, c - 1)
+            ln, c0, c1 = best
+            if ln < 12: continue
+            mover_lane(g, r, c0 + 1, c1 - 1, R.choice([3, 4, 5]), R.choice([3, 4]), R.randrange(3))
+            used.append(r); n -= 1
+    if style == 'open' or n > 0:
+        for k in range(n):
+            r = min(ROWS - 6, b + 4 + 3 * k)
+            mover_lane(g, r, 1, 38, R.choice([4, 5, 6]), R.choice([5, 6, 7]), R.randrange(4))
+
+def bumpers(g, R, style, n, b):
+    """Tamponlar (kırılmaz, topu saptırır). 'field': çerçevenin altında, açık alanda üçgen düzen;
+    'pockets': kütlenin içindeki boş ceplerde; 'plinko': n satırlık çivi tahtası (önceden açılmış boşluğa)."""
+    if n <= 0: return
+    if style == 'field':
+        rows = [b + 5, b + 8, b + 11][:max(1, min(3, n // 3))]
+        for k, r in enumerate(rows):
+            if r >= ROWS - 5: break
+            cnt = 3 + k
+            for j in range(cnt):
+                c = int(round(6 + (27 / max(1, cnt - 1)) * j)) if cnt > 1 else 19
+                if g.get(r, c) == '.': g.set(r, c, 'p')
+    elif style == 'pockets':
+        cand = [(r, c) for (r, c) in g.cells('.') if r < b and all(g.get(r + dr, c + dc) == '.' for dr in (-1, 0, 1) for dc in (-1, 0, 1))]
+        R.shuffle(cand); placed = []
+        for (r, c) in cand:
+            if len(placed) >= n: break
+            if any(abs(r - a) < 3 and abs(c - b2) < 3 for a, b2 in placed): continue
+            g.set(r, c, 'p'); placed.append((r, c))
+        if len(placed) < n: bumpers(g, R, 'field', n - len(placed), b)
+
+def plinko_area(g, r0, r1, c0, c1, step=3):
+    g.rect(r0, r1, c0, c1, '.')
+    for i, r in enumerate(range(r0 + 1, r1, 2)):
+        off = (step // 2) if i % 2 else 0
+        for c in range(c0 + 1 + off, c1, step): g.set(r, c, 'p')
+
+# ---------------- 6. dünya: buz kalesi ----------------
+def castle(g, R, b, towers=2):
+    g.mass(flat(b))
+    top = 6
+    g.box(top, b - 2, 4, 35)
+    for c in range(4, 36, 2): g.set(top - 1, c, 'w')          # mazgallar
+    for c in ([5, 30] if towers == 2 else [5, 17, 30]):
+        g.box(top - 4, top + 10, c, c + 4); g.rect(top + 10, top + 10, c + 2, c + 2, '.')
+        g.rect(top - 3, top - 2, c + 1, c + 3, 'g')
+    g.box(top + 8, top + 18, 14, 25); g.rect(top + 9, top + 17, 15, 24, 'g')   # iç kale
+    g.rect(top + 18, top + 18, 19, 20, '.')
+    g.rect(b - 2, b - 2, 18, 21, '.')                             # kapı
+    g.hline(top + 22, 8, 31); g.rect(top + 22, top + 22, R.choice([9, 29]), R.choice([9, 29]) + 1, '.')
+
+def snowflake(g, R, b, arms=6, rad=14):
+    g.mass(arch(b, 4))
+    cy, cx = 19, 19.5
+    for k in range(arms):
+        a = math.radians(90 + k * 360 / arms)
+        ex, ey = cx + math.cos(a) * rad, cy - math.sin(a) * rad
+        g.line(cy, cx, ey, ex, 'w')
+        for t in (0.45, 0.75):
+            bx, by = cx + math.cos(a) * rad * t, cy - math.sin(a) * rad * t
+            for s in (-1, 1):
+                a2 = a + s * math.radians(45)
+                g.line(by, bx, by - math.sin(a2) * 3.5, bx + math.cos(a2) * 3.5, 'w')
+    g.ring(cy, cx, 3.0, 4.2, 'w', gaps=(R.choice([30, 150, 270]),), gap_deg=25)
+    g.disk(cy, cx, 2.6, 'g')
+
+def icicles(g, R, b, n=7):
+    g.mass(flat(b))
+    g.rect(1, 4, 2, 37, 'g'); g.hline(5, 0, 39)
+    xs = [3 + k * (34 // (n - 1)) for k in range(n)]
+    for x in xs:
+        ln = R.randint(b // 2, b - 6)
+        for r in range(6, 6 + ln):
+            w = max(0, int(2 * (1 - (r - 6) / ln)))
+            g.rect(r, r, x - w, x + w, 'w')
+    for k in range(n - 1):
+        c = (xs[k] + xs[k + 1]) // 2
+        g.rect(5, 5, c, c + 1, '.')
+
+def igloo(g, R, b):
+    g.mass(flat(b))
+    cy, cx = b - 6, 19.5
+    for rr, gap in ((16, R.choice([45, 135])), (11, R.choice([60, 120])), (6.5, 90)):
+        g.ring(cy, cx, rr, rr + 1.1, 'w', half='top', gaps=(gap,), gap_deg=10)
+    g.hline(cy, 2, 37)
+    g.rect(cy, cy, 18, 21, '.')
+    g.disk(cy - 2, cx, 4.2, 'g'); g.rect(cy - 1, cy - 1, 14, 25, 'y')
+
+# ---------------- 7. dünya: şeker fabrikası ----------------
+def lollipops(g, R, b, n=3, gold_n=2):
+    g.mass(flat(b))
+    xs = [8, 19.5, 31] if n == 3 else [10, 29.5]
+    golds = set(R.sample(range(len(xs)), min(gold_n, len(xs))))
+    for k, x in enumerate(xs):
+        cy = R.randint(10, 15)
+        g.ring(cy, x, 4.6, 5.8, 'w', gaps=(R.choice([0, 180, 270]),), gap_deg=22)
+        g.ring(cy, x, 2.0, 2.9, 'w', gaps=(R.choice([90, 0, 180]),), gap_deg=30)
+        if k in golds: g.disk(cy, x, 1.6, 'g'); g.rect(cy - 4, cy - 3, int(x) - 1, int(x) + 1, 'g')
+        g.vline(int(x), cy + 6, b - 2); g.vline(int(x) + 1, cy + 6, b - 2)
+
+def candy_cane(g, R, b, stripes=5):
+    g.mass(flat(b))
+    for k in range(stripes):
+        c0 = -6 + k * 9
+        g.line(4, c0 + 12, b - 4, c0, 'w', 2)
+        g.rect(R.randint(10, b - 10), 0, 0, 0, '.')
+    for k in range(stripes):
+        c0 = -6 + k * 9; r = R.randint(12, b - 8); c = int(c0 + 12 - (r - 4) * 12 / (b - 8))
+        g.rect(r, r + 1, c - 1, c + 2, '.')
+    g.rect(1, 3, 26, 37, 'g'); g.hline(4, 24, 39)
+    g.rect(4, 4, 30, 31, '.')
+
+def conveyor(g, R, b, belts=4):
+    g.mass(flat(b))
+    g.rect(1, 3, 10, 29, 'g'); g.hline(4, 6, 33); g.vline(6, 1, 4); g.vline(33, 1, 4)
+    g.rect(4, 4, 19, 20, '.')
+    step = (b - 10) // belts
+    for k in range(belts):
+        r = 8 + k * step
+        left = k % 2 == 0
+        g.hline(r, 0 if left else 6, 33 if left else 39)
+        mover_lane(g, r + 2, 2, 37, R.choice([4, 5]), R.choice([4, 5]), R.randrange(3))
+
+def gumball(g, R, b):
+    g.mass(flat(b))
+    cy, cx = 15, 19.5
+    g.ring(cy, cx, 11, 12.3, 'w', gaps=(270,), gap_deg=8)
+    for k in range(7):
+        a = R.uniform(0, 2 * math.pi); d = R.uniform(2, 7.5)
+        g.disk(cy + math.sin(a) * d, cx + math.cos(a) * d, 1.5, 'g' if k < 4 else 'e')
+    g.box(cy + 12, b - 3, 14, 25); g.rect(cy + 13, b - 4, 15, 24, 'y')
+    g.rect(b - 3, b - 3, 18, 21, '.')
+
+# ---------------- 8. dünya: langirt salonu ----------------
+def flippers(g, R, b):
+    g.mass(flat(b))
+    g.line(b - 10, 1, b - 3, 16, 'w', 2); g.line(b - 10, 38, b - 3, 22, 'w', 2)
+    g.rect(b - 3, b - 1, 18, 21, '.')
+    for x in (8, 31):
+        g.line(b - 20, x - 3, b - 14, x + 2, 'w')
+    g.rect(1, 4, 12, 27, 'g'); g.hline(5, 8, 31); g.rect(5, 5, 19, 20, '.')
+    plinko_area(g, 9, 17, 6, 33, 4)
+
+def table(g, R, b, lanes=4):
+    g.mass(flat(b))
+    xs = [4 + k * (31 // lanes) for k in range(lanes + 1)]
+    for x in xs: g.vline(x, 1, 12)
+    golds = R.sample(range(lanes), max(1, lanes // 2))
+    for k in golds: g.rect(1, 4, xs[k] + 1, xs[k + 1] - 1, 'g')
+    g.hline(13, 3, 36); g.rect(13, 13, 9, 10, '.'); g.rect(13, 13, 29, 30, '.')
+    for (r, c, d) in ((b - 12, 5, 1), (b - 12, 34, -1)):
+        g.poly([(r, c), (r + 6, c), (r + 6, c + 5 * d)], 'w')
+    plinko_area(g, 17, 25, 8, 31, 3)
+
+def plinko(g, R, b, rows=4):
+    g.mass(flat(b))
+    g.rect(1, 5, 4, 35, 'g'); g.hline(6, 2, 37)
+    for c in (8, 19, 30): g.rect(6, 6, c, c + 1, '.')
+    plinko_area(g, 10, 10 + rows * 2, 2, 37, 4)
+    g.hline(12 + rows * 2, 4, 35); g.rect(12 + rows * 2, 12 + rows * 2, 18, 21, '.')
+
+# ---------------- 9. dünya: robot laboratuvarı ----------------
+def circuit(g, R, b, traces=7):
+    g.mass(flat(b))
+    g.box(2, 9, 12, 27); g.rect(3, 8, 13, 26, 'g')
+    for c in range(14, 26, 3): g.vline(c, 10, 12)
+    g.rect(9, 9, 19, 20, '.')
+    for _ in range(traces):
+        r, c = R.randint(14, b - 6), R.randint(3, 36)
+        for _ in range(R.randint(3, 5)):
+            if R.random() < 0.5:
+                c2 = max(1, min(38, c + R.choice([-1, 1]) * R.randint(4, 10))); g.hline(r, c, c2); c = c2
+            else:
+                r2 = max(13, min(b - 3, r + R.choice([-1, 1]) * R.randint(3, 7))); g.vline(c, r, r2); r = r2
+
+def robot(g, R, b):
+    g.mass(flat(b))
+    g.vline(19, 1, 4); g.vline(20, 1, 4); g.rect(0, 1, 18, 21, 'g')
+    g.box(5, b - 6, 5, 34)
+    for x in (10, 25):
+        g.box(9, 15, x, x + 5); g.rect(10, 14, x + 1, x + 4, 'g'); g.rect(15, 15, x + 2, x + 3, '.')
+    for c in range(9, 31, 3): g.vline(c, b - 14, b - 9)
+    g.hline(b - 15, 8, 31); g.hline(b - 8, 8, 31)
+    g.rect(b - 6, b - 6, 18, 21, '.')
+    g.rect(b - 15, b - 15, 19, 20, '.')
+
+def gears(g, R, b, n=3):
+    g.mass(flat(b))
+    spots = [(12, 10), (12, 29.5), (26, 19.5)][:n]
+    gold = R.randrange(n)
+    for k, (cy, cx) in enumerate(spots):
+        teeth = [a for a in range(0, 360, 45)]
+        g.ring(cy, cx, 5.2, 6.4, 'w', gaps=[a + 22 for a in teeth][::2], gap_deg=9)
+        g.ring(cy, cx, 1.6, 2.6, 'w', gaps=(R.choice([0, 90, 180, 270]),), gap_deg=35)
+        if k == gold: g.disk(cy, cx, 1.3, 'g'); g.ring(cy, cx, 3.0, 4.6, 'g')
+        else: g.ring(cy, cx, 3.0, 4.6, 'e' if R.random() < 0.5 else 'y')
+
+# ---------------- 10. dünya: altın şehir ----------------
+def skyline(g, R, b, n=6):
+    g.mass(flat(b))
+    w = 38 // n; tallest = R.randrange(n)
+    for k in range(n):
+        c0 = 1 + k * w; h = R.randint(14, b - 8) if k != tallest else b - 4
+        top = b - h
+        g.box(top, b - 1, c0, c0 + w - 1)
+        for r in range(top + 3, b - 2, 4): g.rect(r, r, c0 + w // 2 - 1, c0 + w // 2, '.')
+        if k == tallest: g.rect(top + 1, top + 4, c0 + 1, c0 + w - 2, 'g')
+        g.rect(b - 1, b - 1, c0 + 1, c0 + 2, '.')
+    g.rect(0, 1, 2, 37, 'g')
+
+def crown(g, R, b):
+    g.mass(flat(b))
+    pts = [(6, 3), (16, 9), (4, 13), (14, 19.5), (4, 26), (16, 30), (6, 36), (24, 36), (24, 3)]
+    g.poly(pts, 'w')
+    g.rect(24, 24, 18, 21, '.')
+    for (r, c) in ((8, 3), (6, 13), (6, 26), (8, 36)): g.disk(r - 3, c, 1.3, 'j')
+    g.rect(17, 22, 12, 27, 'g')
+    g.hline(15, 6, 33); g.rect(15, 15, R.choice([10, 29]), R.choice([10, 29]) + 1, '.')
+
+def treasury(g, R, b, vaults=4):
+    g.mass(flat(b))
+    xs = [2, 11, 20, 29][:vaults]
+    for x in xs:
+        top = R.randint(3, 10)
+        g.box(top, top + 10, x, x + 8)
+        g.rect(top + 2, top + 8, x + 2, x + 6, 'g')
+        g.rect(top + 10, top + 10, x + 3, x + 5, '.')
+    g.hline(24, 1, 38); g.rect(24, 24, 6, 7, '.'); g.rect(24, 24, 32, 33, '.')

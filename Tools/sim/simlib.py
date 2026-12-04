@@ -23,7 +23,7 @@ lib.simulate.restype = ctypes.c_int
 PAL = [((255, 223, 94), 1, 1), ((255, 176, 0), 2, 1), ((80, 91, 124), 3, 0),
        ((160, 168, 188), 4, 2), ((140, 149, 171), 4, 3), ((120, 130, 154), 4, 4), ((100, 111, 137), 4, 5),
        ((255, 77, 77), 5, 1), ((168, 85, 247), 6, 0), ((45, 212, 191), 7, 1), ((15, 118, 110), 8, 0),
-       ((189, 231, 255), 10, 2), ((52, 211, 153), 9, 1)]
+       ((189, 231, 255), 10, 2), ((52, 211, 153), 9, 1), ((255, 150, 90), 11, 1), ((255, 122, 217), 12, 0)]
 
 def load_level(path):
     im = Image.open(path).convert("RGBA"); a = np.array(im)
@@ -41,9 +41,11 @@ def load_level(path):
 
 # Ekran: 1080x2400 (20:9), çentiksiz. GameController.SetupCamera ile aynı hesap.
 def geometry(aspect=1080 / 2400, hud=0.145):
-    min_top = (60 * 0.25 + 2.2) / (1 - hud - 0.075)
+    # Raket ekranın %10'unda (altında parmak şeridi), ızgara ile raket arası en az 2,5 birim
+    # (eski düzenin tepki süresi korunsun diye; bkz. geocmp.py).
+    min_top = (60 * 0.25 + 2.5) / (1 - hud - 0.10)
     top = max(10 / aspect, min_top)
-    return top * (1 - hud), top * 0.075
+    return top * (1 - hud), top * 0.10
 
 SKILLS = {
     # padSpeed (birim/sn), karar aralığı (sn), nişan hatası, öngörü (sn), kapsül ilgisi, atış türü

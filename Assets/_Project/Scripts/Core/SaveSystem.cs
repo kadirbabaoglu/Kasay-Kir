@@ -39,6 +39,7 @@ namespace KasayiKir
         public bool consentAsked, adConsent;
         public int levelEndsSinceInter, levelEndsSinceRewarded = 99;
         public long lastInterUnix;
+        public bool interOwed;                 // sırası gelmiş ama henüz gösterilmemiş geçiş reklamı
         public string shopAdDay = "";
         public int shopAdCount;
         public int[] attempts = new int[300];   // bölüm başına deneme sayısı (istatistik için)

@@ -35,9 +35,9 @@ One ball goes in. Thousands come out.
 
 Ball Heist is a brick breaker where every brick you hit turns into another ball. Aim your first shot, keep the balls alive with your paddle and watch the screen fill up with hundreds, then thousands of balls as they tear through the walls of the vault. Reach the gold in the middle and the vault bursts open.
 
-• 150 hand-made levels across 5 worlds: the bank vault, the pirate chest, the pharaoh's tomb, the dragon's lair and the ninja dojo
+• 300 hand-made levels across 10 worlds: the bank vault, the pirate chest, the pharaoh's tomb, the dragon's lair, the ninja dojo, the ice castle, the candy factory, the pinball hall, the robot lab and the city of gold
 • Up to thousands of balls on screen at once, smooth even on modest phones
-• Special bricks: hard bricks, explosive bricks, multipliers, keys and locked doors, diamonds and ice
+• Special bricks: hard bricks, explosive bricks, multipliers, keys and locked doors, diamonds, ice, moving rows and pinball bumpers
 • Earn up to 3 stars per level: open the vault, open it with lots of balls, break every brick
 • Power capsules: wide paddle, fireball, slow time and shield
 • Boosters before each level, daily tasks, achievements, a daily reward and the Daily Vault
@@ -47,7 +47,6 @@ Ball Heist is a brick breaker where every brick you hit turns into another ball.
 
 Ball Heist is free to play and supported by ads. Rewarded ads are always your choice.
 
-New worlds are on the way.
 ```
 
 ### Diğer dillere çeviri

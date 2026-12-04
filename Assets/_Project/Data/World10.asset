@@ -1,0 +1,169 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 789e28548a1cf44af9cd76bd65b9fc13, type: 3}
+  m_Name: World10
+  m_EditorClassIdentifier: Assembly-CSharp::KasayiKir.WorldConfig
+  worldNumber: 10
+  worldName: "Alt\u0131n \u015Fehir"
+  paddleWidthPercent: 22
+  defaultBallSpeed: 10
+  levels:
+  - map: {fileID: 2800000, guid: fdfab37658b424650a11f7b63d499c78, type: 3}
+    startBalls: 3
+    twoStarBalls: 200
+    ballSpeed: 9.1
+    boss: 0
+  - map: {fileID: 2800000, guid: 833a4ca0e931848ec90dfae6cca57c7a, type: 3}
+    startBalls: 3
+    twoStarBalls: 210
+    ballSpeed: 9.35
+    boss: 0
+  - map: {fileID: 2800000, guid: 6b714cfe6a0804d8d8a999b74f0f482c, type: 3}
+    startBalls: 2
+    twoStarBalls: 580
+    ballSpeed: 9.98
+    boss: 0
+  - map: {fileID: 2800000, guid: 0413692af025343d2963424e4c1e46cf, type: 3}
+    startBalls: 4
+    twoStarBalls: 45
+    ballSpeed: 9.42
+    boss: 0
+  - map: {fileID: 2800000, guid: d97d90617ec514f48ae7aa6f56f01214, type: 3}
+    startBalls: 1
+    twoStarBalls: 240
+    ballSpeed: 10.07
+    boss: 0
+  - map: {fileID: 2800000, guid: e1219348385f54df2b4636fb2b6f7aa2, type: 3}
+    startBalls: 1
+    twoStarBalls: 490
+    ballSpeed: 11.62
+    boss: 0
+  - map: {fileID: 2800000, guid: eed4f8688f40a42168304263b8746e1e, type: 3}
+    startBalls: 2
+    twoStarBalls: 215
+    ballSpeed: 10.15
+    boss: 0
+  - map: {fileID: 2800000, guid: 7cbc65f50241c474e8f3658c4b146c25, type: 3}
+    startBalls: 1
+    twoStarBalls: 435
+    ballSpeed: 10.19
+    boss: 0
+  - map: {fileID: 2800000, guid: edb3bd53127ed46719c807cd8bde60e5, type: 3}
+    startBalls: 1
+    twoStarBalls: 270
+    ballSpeed: 10.23
+    boss: 0
+  - map: {fileID: 2800000, guid: 77170c4562c474e8baa79e1473269049, type: 3}
+    startBalls: 4
+    twoStarBalls: 350
+    ballSpeed: 9.97
+    boss: 1
+  - map: {fileID: 2800000, guid: c8af0339ac62f4ddfa8970a39d381c81, type: 3}
+    startBalls: 1
+    twoStarBalls: 275
+    ballSpeed: 12.51
+    boss: 0
+  - map: {fileID: 2800000, guid: c7a49ea6cfd2c46c99a37415e67d9b32, type: 3}
+    startBalls: 1
+    twoStarBalls: 300
+    ballSpeed: 10.36
+    boss: 0
+  - map: {fileID: 2800000, guid: e95bb911147b848a1b583703332b32e7, type: 3}
+    startBalls: 2
+    twoStarBalls: 410
+    ballSpeed: 9.6
+    boss: 0
+  - map: {fileID: 2800000, guid: 446ff0fffc0094077a12027c5322dd18, type: 3}
+    startBalls: 1
+    twoStarBalls: 390
+    ballSpeed: 9.87
+    boss: 0
+  - map: {fileID: 2800000, guid: 4c85ee9a791c24aeaa4314d4db04fe28, type: 3}
+    startBalls: 8
+    twoStarBalls: 205
+    ballSpeed: 9.08
+    boss: 0
+  - map: {fileID: 2800000, guid: 5ca13381be9684c0cad504d9b0665c53, type: 3}
+    startBalls: 2
+    twoStarBalls: 395
+    ballSpeed: 10.37
+    boss: 0
+  - map: {fileID: 2800000, guid: 2376dfaa399a8417c8ec9418fc3e92a5, type: 3}
+    startBalls: 2
+    twoStarBalls: 270
+    ballSpeed: 9.96
+    boss: 0
+  - map: {fileID: 2800000, guid: 511ac250add2b4cd48f7978e106c67a4, type: 3}
+    startBalls: 1
+    twoStarBalls: 375
+    ballSpeed: 12.15
+    boss: 0
+  - map: {fileID: 2800000, guid: 671fac3a7eb224f5eb04834d4467f36d, type: 3}
+    startBalls: 2
+    twoStarBalls: 575
+    ballSpeed: 11.22
+    boss: 0
+  - map: {fileID: 2800000, guid: a93411da395044be58505f8c67ed1bf8, type: 3}
+    startBalls: 1
+    twoStarBalls: 315
+    ballSpeed: 11.03
+    boss: 1
+  - map: {fileID: 2800000, guid: 2c838a41788d5435987c2e3fa91cab83, type: 3}
+    startBalls: 1
+    twoStarBalls: 465
+    ballSpeed: 12.93
+    boss: 0
+  - map: {fileID: 2800000, guid: bfacd737b839542878996299c17fe868, type: 3}
+    startBalls: 8
+    twoStarBalls: 200
+    ballSpeed: 9.37
+    boss: 0
+  - map: {fileID: 2800000, guid: 8e73598b16b094638baf0cc993fd0369, type: 3}
+    startBalls: 3
+    twoStarBalls: 510
+    ballSpeed: 10.81
+    boss: 0
+  - map: {fileID: 2800000, guid: 58954f4f95ce74730bc83b18b91cf83d, type: 3}
+    startBalls: 1
+    twoStarBalls: 260
+    ballSpeed: 10.85
+    boss: 0
+  - map: {fileID: 2800000, guid: 715dafa86dd9f4eaa9e7fcefa942415b, type: 3}
+    startBalls: 1
+    twoStarBalls: 470
+    ballSpeed: 10.29
+    boss: 0
+  - map: {fileID: 2800000, guid: 1247f6a4eec584045bdde0450ae826d1, type: 3}
+    startBalls: 10
+    twoStarBalls: 205
+    ballSpeed: 10.39
+    boss: 0
+  - map: {fileID: 2800000, guid: 898bbfc7051424e5caeadb7388521c93, type: 3}
+    startBalls: 2
+    twoStarBalls: 360
+    ballSpeed: 10.98
+    boss: 0
+  - map: {fileID: 2800000, guid: d62dbe9fe56fa4b5995692403cbf6f8b, type: 3}
+    startBalls: 1
+    twoStarBalls: 385
+    ballSpeed: 12.15
+    boss: 0
+  - map: {fileID: 2800000, guid: 936e9117e83df42a288f656def997ed7, type: 3}
+    startBalls: 1
+    twoStarBalls: 215
+    ballSpeed: 11.41
+    boss: 0
+  - map: {fileID: 2800000, guid: e145a8b34ba194906a37f7ac3a15541f, type: 3}
+    startBalls: 1
+    twoStarBalls: 435
+    ballSpeed: 13
+    boss: 1

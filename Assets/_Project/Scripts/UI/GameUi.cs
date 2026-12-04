@@ -235,15 +235,18 @@ namespace KasayiKir
             Top(card.rectTransform, 0, 200, 1000, 140);
             var st = Img(card.transform, "Yildiz", Gold, Star);
             Place(st.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30, 0), new Vector2(70, 70));
-            var ct = Txt(card.transform, "Yazi", Loc.F("nextWorldStars", mapWorld + 1), 34, White, TextAnchor.UpperLeft);
+            // Son dünyada açılacak bir sonraki dünya yok: kartta bu dünyanın tüm yıldızları (30 x 3) gösterilir.
+            bool lastWorld = !gc.HasWorld(mapWorld + 1);
+            int starGoal = lastWorld ? 90 : 45;
+            var ct = Txt(card.transform, "Yazi", lastWorld ? Loc.T("worldStars") : Loc.F("nextWorldStars", mapWorld + 1), 34, White, TextAnchor.UpperLeft);
             Place(ct.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(120, -22), new Vector2(560, 50));
-            var cv = Txt(card.transform, "Sayi", stars + " / 45", 34, GoldText, TextAnchor.UpperRight);
+            var cv = Txt(card.transform, "Sayi", stars + " / " + starGoal, 34, GoldText, TextAnchor.UpperRight);
             Place(cv.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30, -22), new Vector2(240, 50));
             var barBg = Img(card.transform, "Cubuk", Dim, Round, 2f);
             Place(barBg.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(120, 26), new Vector2(850, 26));
             var fill = Img(barBg.transform, "Dolu", Gold, Round, 2f);
             fill.rectTransform.anchorMin = Vector2.zero;
-            fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(stars / 45f), 1f);
+            fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(stars / (float)starGoal), 1f);
             fill.rectTransform.offsetMin = Vector2.zero;
             fill.rectTransform.offsetMax = Vector2.zero;
 
@@ -503,8 +506,8 @@ namespace KasayiKir
                 SaveSystem.Data.gold -= spent;
                 for (int j = 0; j < 3; j++) if (sel[j] && inv[j] > 0) inv[j]--;
                 SaveSystem.Save();
-                ShowHud();
-                gc.PlayLevel(index, sel[0], sel[1], sel[2], daily);
+                System.Action go = () => { ShowHud(); gc.PlayLevel(index, sel[0], sel[1], sel[2], daily); };
+                if (AdService.I != null) AdService.I.ShowOwedThen(go); else go();
             }, 0.6f);
             Top((RectTransform)start.transform, 0, 1110, 780, 190);
             var gold = Txt(p, "Altinim", Loc.F("yourGold", Num(SaveSystem.Data.gold)), 32, GoldText);
@@ -763,7 +766,14 @@ namespace KasayiKir
             Place(powersT.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 30), new Vector2(1000, 56));
 
             hintT = Txt(h, "Ipucu", "", 36, new Color32(200, 209, 244, 255));
-            Place(hintT.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0, 330), new Vector2(1000, 130));
+            // Uzun ipuçları ekrandan taşmasın: satır kaydırılır, sığmazsa yazı küçülür.
+            hintT.horizontalOverflow = HorizontalWrapMode.Wrap;
+            hintT.verticalOverflow = VerticalWrapMode.Truncate;
+            hintT.resizeTextForBestFit = true;
+            hintT.resizeTextMaxSize = 36;
+            hintT.resizeTextMinSize = 22;
+            hintT.lineSpacing = 0.95f;
+            Place(hintT.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0, 340), new Vector2(960, 190));
             hintT.gameObject.SetActive(false);
             if (hintText != null) ShowHint(hintText);
             levelT.text = levelLabel;

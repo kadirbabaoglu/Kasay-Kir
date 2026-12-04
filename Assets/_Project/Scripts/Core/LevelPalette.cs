@@ -4,7 +4,6 @@ namespace KasayiKir
 {
     // Bölüm PNG'lerindeki renk -> tuğla türü eşlemesi. Şeffaf piksel boş hücredir.
     // En yakın renk seçilir (±24 tolerans); sert 5 ile çelik duvar gibi yakın renkler karışmaz.
-    // Tampon (#FF7AD9) 8. dünyada gelecek; şimdilik normal tuğla sayılır.
     public static class LevelPalette
     {
         public static readonly Color32 Normal = new Color32(255, 223, 94, 255);
@@ -33,6 +32,8 @@ namespace KasayiKir
             new Entry(15, 118, 110, BrickGrid.Door, 0),
             new Entry(189, 231, 255, BrickGrid.Ice, 2),
             new Entry(52, 211, 153, BrickGrid.Diamond, 1),
+            new Entry(255, 150, 90, BrickGrid.Mover, 1),
+            new Entry(255, 122, 217, BrickGrid.Bumper, 0),
         };
 
         public static byte Match(Color32 p, out byte hp, ref int unknown)

@@ -7,8 +7,11 @@ namespace KasayiKir
     // LevelPlay reklamları: izin, başlatma, ödüllü ve geçiş reklamı, sıklık kuralları.
     // Kurallar (Docs/OyunTasarimBelgesi.md → "Ekonomi, mağaza ve reklam"):
     //  - Ödüllü reklam yalnız oyuncu isterse.
-    //  - Geçiş reklamı yalnız bölüm sonunda: ilk 10 bölüm geçilene kadar hiç yok, sonra en az 3 bölümde bir
+    //  - Geçiş reklamı yalnız bölüm sonunda: ilk 10 bölüm geçilene kadar hiç yok, sonra 8 bölümde bir
     //    ve en az 4 dakika arayla; ödüllü reklam izlendiyse sonraki 2 bölüm sonunda yok.
+    //  - Sırası gelen reklam kayda yazılır (interOwed) ve yalnız reklam kapanınca silinir. Oyuncu sonuç ekranında
+    //    uygulamayı kapatıp açsa da, internet kapalıyken geçse de reklam bir sonraki fırsatta (sonuç ekranından
+    //    çıkış ya da bölüm başlatma) gösterilir. Ödüllü reklamın ödülü yalnız OnAdRewarded gelince verilir.
     public class AdService : MonoBehaviour
     {
 #if UNITY_IOS
@@ -21,7 +24,7 @@ namespace KasayiKir
         const string InterstitialId = "jgrulo669cgrzfft";
 #endif
         public const int FreeLevels = 10;            // bu kadar bölüm geçilene kadar geçiş reklamı yok
-        public const int InterEveryLevels = 3;
+        public const int InterEveryLevels = 8;       // 8 bölüm sonunda bir (kazanma ya da kaybetme)
         public const int InterMinSeconds = 240;
         public const int QuietAfterRewarded = 3;      // ödüllüden sonraki 2 bölüm sonu sessiz, 3.'de izin var
 
@@ -225,7 +228,11 @@ namespace KasayiKir
         // ---------- geçiş reklamı ----------
         void LoadInterstitial() { if (interstitial != null) interstitial.LoadAd(); }
 
-        void OnInterLoaded(LevelPlayAdInfo info) => interFails = 0;
+        void OnInterLoaded(LevelPlayAdInfo info)
+        {
+            interFails = 0;
+            Debug.Log("[Reklam] Geçiş reklamı hazır");
+        }
 
         void OnInterLoadFailed(LevelPlayAdError error)
         {
@@ -235,27 +242,35 @@ namespace KasayiKir
         }
 
         // Her bölüm bitişinde (kazanma ya da kaybetme) bir kez.
+        // Sıra geçiş reklamına geldiyse bu hemen kayda yazılır ("borç"): oyuncu sonuç ekranında oyunu kapatıp açsa,
+        // reklam açıkken uygulamayı öldürse ya da internetini kesse de borç kalır ve bir sonraki fırsatta
+        // (sonuç ekranından çıkış ya da yeni bölümün BAŞLA'sı) reklam gösterilir. Borç yalnız reklam kapanınca silinir.
         public static void OnLevelEnd()
         {
             var d = SaveSystem.Data;
             if (d == null) return;
             d.levelEndsSinceInter++;
             d.levelEndsSinceRewarded++;
+            if (!d.interOwed && Progress.BeatenLevels() >= FreeLevels
+                && d.levelEndsSinceInter >= InterEveryLevels
+                && d.levelEndsSinceRewarded >= QuietAfterRewarded
+                && Now - d.lastInterUnix >= InterMinSeconds)
+            {
+                d.interOwed = true;
+                Debug.Log("[Reklam] Geçiş reklamı sırası geldi (kaydedildi)");
+            }
+            SaveSystem.Save();
         }
 
         static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-        public bool InterstitialAllowed()
-        {
-            var d = SaveSystem.Data;
-            return Progress.BeatenLevels() >= FreeLevels
-                   && d.levelEndsSinceInter >= InterEveryLevels
-                   && d.levelEndsSinceRewarded >= QuietAfterRewarded
-                   && Now - d.lastInterUnix >= InterMinSeconds;
-        }
+        public bool InterstitialAllowed() => SaveSystem.Data != null && SaveSystem.Data.interOwed;
 
-        // Sonuç penceresinden çıkarken: kurallar izin veriyorsa ve reklam hazırsa önce reklam, sonra devam.
-        public void AfterLevelEnd(Action next)
+        // Sonuç penceresinden çıkarken ve bölüm başlarken: borçlu bir reklam varsa ve hazırsa önce reklam, sonra devam.
+        // Reklam hazır değilse (internet yok vb.) oyun bekletilmez; borç bir sonraki fırsata kalır.
+        public void AfterLevelEnd(Action next) => ShowOwedThen(next);
+
+        public void ShowOwedThen(Action next)
         {
             if (pendingAfterInter != null) return;   // reklam açılırken ikinci dokunuş
             if (interstitial == null || !InterstitialAllowed() || !interstitial.IsAdReady())
@@ -273,6 +288,7 @@ namespace KasayiKir
             var d = SaveSystem.Data;
             d.levelEndsSinceInter = 0;
             d.lastInterUnix = Now;
+            d.interOwed = false;
             SaveSystem.Save();
             Telemetry.AdWatched("interstitial", "levelEnd");
             FinishInter();

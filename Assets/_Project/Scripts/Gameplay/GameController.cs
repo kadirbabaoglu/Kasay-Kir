@@ -28,7 +28,7 @@ namespace KasayiKir
         const float MaxBounce = 60f * Mathf.Deg2Rad;
         const float PaddleH = 0.22f;
         // Raket ekranın altından bu oranda yukarıda; altındaki şerit parmak için (parmak raketi ve topu kapatmasın).
-        const float PaddleFrac = 0.11f;
+        const float PaddleFrac = 0.10f;
         const float ShieldSeconds = 8f;
         const float WideSeconds = 10f, FireSeconds = 6f, SlowSeconds = 6f;
         const int MultiShotBalls = 20;
@@ -93,7 +93,9 @@ namespace KasayiKir
         static readonly Color32[] WorldBg =
         {
             new Color32(11, 18, 48, 255), new Color32(6, 30, 46, 255), new Color32(38, 24, 18, 255),
-            new Color32(40, 10, 20, 255), new Color32(22, 14, 42, 255)
+            new Color32(40, 10, 20, 255), new Color32(22, 14, 42, 255),
+            new Color32(8, 26, 54, 255), new Color32(44, 14, 38, 255), new Color32(10, 26, 38, 255),
+            new Color32(14, 22, 30, 255), new Color32(36, 26, 8, 255)
         };
         CapsuleSystem caps;
         AudioFx sfx;
@@ -195,7 +197,7 @@ namespace KasayiKir
         {
             // Ekran genişliği 10 birim; ızgara 15 birim yüksek. Kısa ekranlarda yanlarda boşluk kalır.
             hudFrac = Mathf.Clamp(GameUi.HudFraction(), 0.145f, 0.22f);
-            float minTop = (BrickGrid.Rows * BrickGrid.CellSize + 1.8f) / (1f - hudFrac - PaddleFrac);
+            float minTop = (BrickGrid.Rows * BrickGrid.CellSize + 2.5f) / (1f - hudFrac - PaddleFrac);
             screenTop = Mathf.Max(W / cam.aspect, minTop);
             cam.orthographic = true;
             cam.orthographicSize = screenTop * 0.5f;
@@ -338,6 +340,7 @@ namespace KasayiKir
 
         void Simulate(float dt)
         {
+            grid.TickMovers(dt);
             sinceBreak += dt;
             if (sinceBreak > 10f) speedMul = Mathf.Min(1.6f, speedMul + dt * 0.06f);
             float speed = levelSpeed * speedMul * (slowLeft > 0f ? 0.55f : 1f);
@@ -380,7 +383,11 @@ namespace KasayiKir
             while (hits.TryDequeue(out int c))
             {
                 byte kind = grid.Hit(c, fire, out bool broke);
-                if (kind == BrickGrid.Empty) continue;
+                if (kind == BrickGrid.Empty)
+                {
+                    if (grid.Cells[c] == BrickGrid.Bumper) Chip(c, BrickGrid.Bumper);
+                    continue;
+                }
                 if (broke) OnBroken(c, kind);
                 else Chip(c, kind);
             }
@@ -804,7 +811,8 @@ namespace KasayiKir
             d.seenBricks |= grid.TypeMask;
             if (fresh == 0) return null;
             SaveSystem.Save();
-            byte[] order = { BrickGrid.Hard, BrickGrid.Diamond, BrickGrid.Explosive, BrickGrid.Multiplier, BrickGrid.Key, BrickGrid.Ice };
+            byte[] order = { BrickGrid.Hard, BrickGrid.Diamond, BrickGrid.Explosive, BrickGrid.Multiplier, BrickGrid.Key, BrickGrid.Ice,
+                             BrickGrid.Mover, BrickGrid.Bumper };
             var sb = new System.Text.StringBuilder();
             int lines = 0;
             foreach (byte t in order)
