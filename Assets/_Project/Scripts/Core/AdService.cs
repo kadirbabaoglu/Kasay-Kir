@@ -74,6 +74,7 @@ namespace KasayiKir
                 interstitial.OnAdLoadFailed -= OnInterLoadFailed;
                 interstitial.OnAdDisplayFailed -= OnInterDisplayFailed;
                 interstitial.OnAdClosed -= OnInterClosed;
+                interstitial.OnAdDisplayed -= OnInterDisplayed;
                 interstitial.DestroyAd();
             }
             if (I == this) I = null;
@@ -140,6 +141,7 @@ namespace KasayiKir
             interstitial.OnAdLoadFailed += OnInterLoadFailed;
             interstitial.OnAdDisplayFailed += OnInterDisplayFailed;
             interstitial.OnAdClosed += OnInterClosed;
+            interstitial.OnAdDisplayed += OnInterDisplayed;
 
             LoadRewarded();
             LoadInterstitial();
@@ -259,6 +261,7 @@ namespace KasayiKir
                 d.interOwed = true;
                 Debug.Log("[Reklam] Geçiş reklamı sırası geldi (kaydedildi)");
             }
+            Debug.Log($"[Reklam] Bölüm sonu: {d.levelEndsSinceInter}/{InterEveryLevels}, borç {(d.interOwed ? "var" : "yok")}, son reklamdan {Now - d.lastInterUnix} sn");
             SaveSystem.Save();
         }
 
@@ -273,7 +276,9 @@ namespace KasayiKir
         public void ShowOwedThen(Action next)
         {
             if (pendingAfterInter != null) return;   // reklam açılırken ikinci dokunuş
-            if (interstitial == null || !InterstitialAllowed() || !interstitial.IsAdReady())
+            // Son geçiş reklamından 4 dakika geçmeden ikincisi asla gösterilmez (bir hata borcu silemese bile).
+            bool recent = SaveSystem.Data != null && Now - SaveSystem.Data.lastInterUnix < InterMinSeconds;
+            if (interstitial == null || !InterstitialAllowed() || recent || !interstitial.IsAdReady())
             {
                 next?.Invoke();
                 return;
@@ -283,14 +288,29 @@ namespace KasayiKir
             interstitial.ShowAd();
         }
 
-        void OnInterClosed(LevelPlayAdInfo info)
+        // Reklam ekranda göründüğü an borç ödenmiş sayılır. Bazı ağlar kapanış bildirimini geç ya da hiç
+        // göndermeyebiliyor; borç yalnız kapanışta silinseydi her bölüm sonunda yeniden reklam çıkardı.
+        void OnInterDisplayed(LevelPlayAdInfo info)
+        {
+            MarkInterPaid();
+            Debug.Log("[Reklam] Geçiş reklamı gösterildi, sayaç sıfırlandı");
+        }
+
+        void MarkInterPaid()
         {
             var d = SaveSystem.Data;
+            if (d == null || !d.interOwed) return;
             d.levelEndsSinceInter = 0;
             d.lastInterUnix = Now;
             d.interOwed = false;
             SaveSystem.Save();
             Telemetry.AdWatched("interstitial", "levelEnd");
+        }
+
+        void OnInterClosed(LevelPlayAdInfo info)
+        {
+            MarkInterPaid();
+            Debug.Log("[Reklam] Geçiş reklamı kapandı");
             FinishInter();
         }
 

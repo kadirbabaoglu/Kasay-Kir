@@ -32,7 +32,7 @@ namespace KasayiKir
         UnityEngine.UI.Text menuCoins, mapCoins, menuPlaySub;
         UnityEngine.UI.Text topT, lostT, leftT, goldT, perfT, hintT, levelT, powersT;
         RectTransform goldFill, goldIcon;
-        GameObject devGroup;
+        GameObject devButtons, devGroup;
         readonly List<RectTransform> hudButtons = new List<RectTransform>();
         string goldOverride, hintText, levelLabel = "", powersText = "";
         float acc;
@@ -380,13 +380,23 @@ namespace KasayiKir
             }
         }
 
+        void RefreshDevGroup()
+        {
+            if (devGroup == null) return;
+            var d = SaveSystem.Data;
+            bool stats = GameController.DevBuild && d.devStats, tests = GameController.DevBuild && Application.isEditor;
+            devGroup.SetActive(stats || tests);
+            perfT.gameObject.SetActive(stats);
+            devButtons.SetActive(tests);
+        }
+
         public void ShowHud()
         {
             CloseModal();
             menuScreen.SetActive(false);
             if (mapScreen != null) mapScreen.SetActive(false);
             hudScreen.SetActive(true);
-            devGroup.SetActive(GameController.DevBuild && SaveSystem.Data.devStats);
+            RefreshDevGroup();
             screen = View.Hud;
             gc.OnScreenChanged(true);
         }
@@ -649,7 +659,7 @@ namespace KasayiKir
             Place((RectTransform)lb.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-60, -760), new Vector2(520, 110));
             if (GameController.DevBuild)
             {
-                ToggleRow(p, Loc.T("devStats"), 900, () => d.devStats, v => { d.devStats = v; devGroup.SetActive(v); });
+                ToggleRow(p, Loc.T("devStats"), 900, () => d.devStats, v => { d.devStats = v; RefreshDevGroup(); });
                 ToggleRow(p, Loc.T("testUnlock"), 1040, () => d.testUnlockAll, v => d.testUnlockAll = v);
                 var ts = Btn(p, "ReklamTesti", Loc.T("adTest"), 36, Card, White, () => AdService.I?.LaunchTestSuite(), 0.5f);
                 Top((RectTransform)ts.transform, 0, 1180, 840, 110);
@@ -782,13 +792,16 @@ namespace KasayiKir
             Fill((RectTransform)devGroup.transform);
             perfT = Txt(devGroup.transform, "Hiz", "", 28, Muted, TextAnchor.MiddleLeft);
             Place(perfT.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30, -275), new Vector2(700, 44));
-            var stress = Btn(devGroup.transform, "HizTesti", Loc.T("stress"), 24, Gold, Ink, gc.StressTest, 0.5f);
+            // Test düğmeleri (hız testi, kazan, kaybet) yalnız editörde; telefondaki test sürümünde görünmez.
+            devButtons = UiKit.Rect(devGroup.transform, "TestDugmeleri").gameObject;
+            Fill((RectTransform)devButtons.transform);
+            var stress = Btn(devButtons.transform, "HizTesti", Loc.T("stress"), 24, Gold, Ink, gc.StressTest, 0.5f);
             Place((RectTransform)stress.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24, -275), new Vector2(210, 90));
             hudButtons.Add((RectTransform)stress.transform);
-            var win = Btn(devGroup.transform, "Kazan", Loc.T("devWin"), 24, Green, Ink, gc.DebugWin, 0.5f);
+            var win = Btn(devButtons.transform, "Kazan", Loc.T("devWin"), 24, Green, Ink, gc.DebugWin, 0.5f);
             Place((RectTransform)win.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24, -375), new Vector2(210, 90));
             hudButtons.Add((RectTransform)win.transform);
-            var lose = Btn(devGroup.transform, "Kaybet", Loc.T("devLose"), 24, Coral, Ink, gc.DebugLose, 0.5f);
+            var lose = Btn(devButtons.transform, "Kaybet", Loc.T("devLose"), 24, Coral, Ink, gc.DebugLose, 0.5f);
             Place((RectTransform)lose.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24, -475), new Vector2(210, 90));
             hudButtons.Add((RectTransform)lose.transform);
 

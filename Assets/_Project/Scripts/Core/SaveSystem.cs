@@ -43,7 +43,7 @@ namespace KasayiKir
         public string shopAdDay = "";
         public int shopAdCount;
         public int[] attempts = new int[300];   // bölüm başına deneme sayısı (istatistik için)
-        public bool music = true, sfx = true, haptics = true, devStats = true;
+        public bool music = true, sfx = true, haptics = true, devStats = false;
         public int seenBricks;               // ipucu gösterilmiş tuğla türleri (bit = tür)
         public bool testUnlockAll;           // yalnız editör / geliştirme sürümünde: bütün bölümler açık
         public string language = "";
